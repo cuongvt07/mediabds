@@ -304,3 +304,8 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Opening a scoped customer's care history in `/nova/customers` records `crm.customer_care_history_viewed`; opening a scoped need's matches from `/nova/customers` or `/nova/matches` records `crm.customer_matches_viewed`.
 - Each event records the actor, CRM record ID, timestamp, IP and user agent after the existing role/session and customer/need scope checks succeed. The payload omits customer name, phone, care-history contents and matching details.
 - No schema change was needed. Admin audit-screen and role-account acceptance remain pending.
+
+## Audit event labels (2026-12-17)
+
+- `/nova/audit` now renders Vietnamese labels for recorded authentication, staff, intake, valuation, price-reference, CRM, task, marketing and inventory events. Unknown event codes continue to display their stored value.
+- Filtering still uses the original event codes, and the audit details remain read-only. No schema change was needed; Admin browser acceptance remains pending.
