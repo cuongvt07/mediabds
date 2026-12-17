@@ -293,3 +293,8 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Applied the previously pending `nova_notifications` migration to the confirmed local development database after Laragon/MySQL became available.
 - No reminder dispatch was run, so this step did not generate notifications or modify task data. Browser and scheduled-host acceptance remain pending.
+
+## Inventory detail access audit (2026-12-17)
+
+- Opening an admitted product's detail in `/nova/inventory` writes `listing.inventory_viewed` to the existing NOVA audit log with the actor, listing code/title, timestamp, IP and user agent.
+- The event is emitted only by the authorized detail action and does not include owner contact, exact address, or legal notes. No schema change was needed; Admin audit-screen acceptance remains pending.

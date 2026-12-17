@@ -4,6 +4,7 @@ namespace App\Livewire\Nova;
 
 use App\Models\RealEstateListing;
 use App\Models\NovaListingChangeRequest;
+use App\Models\NovaAuditLog;
 use App\Models\NovaStaffRelationship;
 use App\Services\NovaListingChangeRequestService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -61,6 +62,17 @@ class InventoryDesk extends Component
         $this->selectedListingId = $this->inventoryQuery()->whereKey($listingId)->value('id');
         abort_if(! $this->selectedListingId, 404);
         $this->changeError = '';
+        $listing = $this->inventoryQuery()->whereKey($this->selectedListingId)->firstOrFail();
+        NovaAuditLog::query()->create([
+            'actor_user_id' => auth()->id(),
+            'event' => 'listing.inventory_viewed',
+            'subject_type' => RealEstateListing::class,
+            'subject_id' => $listing->id,
+            'reason' => 'inventory_detail_viewed',
+            'new_values' => ['listing_code' => $listing->code, 'listing_title' => $listing->title],
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent(),
+        ]);
     }
 
     public function closeListing(): void
