@@ -38,6 +38,9 @@
             @case('icon-bao-cao')
                 <path d="M4 20V11M10 20V5M16 20v-8M22 20V8M2 20h21"/>
                 @break
+            @case('icon-thong-bao')
+                <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0"/>
+                @break
             @case('icon-dang-xuat')
                 <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M14 16l4-4-4-4M18 12H8"/>
                 @break

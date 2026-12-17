@@ -16,7 +16,7 @@
     @livewireStyles
 </head>
 
-<body class="min-h-screen bg-[#f5f8f6] text-slate-800" style="font-family:'Be Vietnam Pro',sans-serif">
+<body class="min-h-screen bg-[#f5f8f6] text-slate-800 max-lg:bg-gradient-to-b max-lg:from-[#14804c] max-lg:via-[#0f5a3a] max-lg:to-[#0a3322]" style="font-family:'Be Vietnam Pro',sans-serif">
     <main class="min-h-screen grid lg:grid-cols-[1fr_1fr]">
         <section class="hidden lg:flex flex-col justify-between bg-[#0f3d2e] px-14 py-12 text-white">
             <a href="{{ route('nova.login') }}" class="inline-flex min-h-14 items-center" aria-label="NOVA Living">
@@ -34,17 +34,19 @@
             <p class="text-xs text-emerald-50/60">KIẾN TẠO CUỘC SỐNG THỊNH VƯỢNG</p>
         </section>
 
-        <section class="flex min-h-screen items-center justify-center px-5 py-10 sm:px-10">
-            <div class="w-full max-w-md">
-                <a href="{{ route('nova.login') }}" class="mb-10 flex min-h-12 items-center justify-center lg:hidden" aria-label="NOVA Living">
-                    @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-living-ngang.png')))
-                        <img src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-ngang.png') }}" alt="NOVA Living" class="h-auto w-48 max-w-full object-contain">
-                    @else
-                        <span class="text-lg font-semibold tracking-[0.16em] text-[#0f3d2e]">NOVA <span class="text-[#C9A227]">LIVING</span></span>
-                    @endif
+        <section class="flex min-h-screen flex-col justify-start lg:items-center lg:justify-center lg:px-10 lg:py-10">
+            <div class="relative overflow-hidden px-6 pb-20 pt-12 text-center text-white lg:hidden">
+                <img src="{{ asset('nova/art/night-city.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full scale-125 object-cover object-bottom opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black_70%)]">
+                <a href="{{ route('nova.login') }}" class="relative inline-flex flex-col items-center" aria-label="NOVA Living">
+                    <x-nova-logo :size="104" />
+                    <span class="mt-3 text-3xl font-extrabold tracking-[0.12em]">NOVA LIVING</span>
+                    <span class="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E3C565]">Kiến tạo cuộc sống thịnh vượng</span>
                 </a>
+            </div>
+            <div class="relative z-10 w-full max-lg:-mt-8 max-lg:flex-1 max-lg:px-4 lg:max-w-md">
                 {{ $slot }}
             </div>
+            <img src="{{ asset('nova/art/wave-footer.jpg') }}" alt="" aria-hidden="true" class="mt-auto h-14 w-full object-cover lg:hidden">
         </section>
     </main>
     @livewireScripts
