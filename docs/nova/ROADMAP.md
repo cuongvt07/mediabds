@@ -288,3 +288,8 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Admin reviews pending proposals in `/nova/inventory` with before/after values. Approval applies proposed data, records asking price as a new history row without overwriting approved final price, and audits the request/review. Rejection records reviewer, note and audit event. Only Admin can review.
 - An approved area or asking-price change supersedes the previous approved-final row and returns the verified workflow to `pending_approval`, so the listing leaves inventory until a new price and product approval are completed. Other allowed field changes preserve the approved-final price. Suggested/confirmed listing matches become stale; reverse matches are regenerated when the listing remains admitted.
 - Added `nova_listing_change_requests` as an additive migration and applied it to the confirmed local development database. No demo request was seeded. Live role/browser acceptance remains pending.
+
+## Notification migration applied locally (2026-12-17)
+
+- Applied the previously pending `nova_notifications` migration to the confirmed local development database after Laragon/MySQL became available.
+- No reminder dispatch was run, so this step did not generate notifications or modify task data. Browser and scheduled-host acceptance remain pending.
