@@ -252,3 +252,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Admin can move a pending-approval profile into training from either responsive staff-list layout. The service enforces pending approval → training, training → active, and suspended → active; ended profiles remain terminal.
 - Each transition is recorded by the existing staff-status audit event. No schema change was needed; browser and role acceptance remain pending.
+
+## NOVA interface density and navigation (2026-12-17)
+
+- The shared NOVA layout applies 12 px data text, clearer input borders/focus states, and visible table row separators. Desktop navigation can collapse to an icon rail and persists the user's choice in browser storage.
+- `/nova/valuations` separates the reference register and valuation queue into tabs, keeping each data area within its own view. Other dense screens should be reviewed against this preference as their modules are continued.
+- No schema change was needed. Desktop/mobile visual acceptance remains pending.

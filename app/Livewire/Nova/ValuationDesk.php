@@ -14,6 +14,8 @@ use Livewire\Component;
 
 class ValuationDesk extends Component
 {
+    public string $tab = 'queue';
+
     public bool $showProposalForm = false;
     public bool $showEstimateForm = false;
     public ?int $estimateWorkflowId = null;
@@ -256,8 +258,16 @@ class ValuationDesk extends Component
     public function openReferenceForm(): void
     {
         $this->authorizeValuation();
+        $this->tab = 'references';
         $this->showReferenceForm = true;
         $this->resetValidation();
+    }
+
+    public function selectTab(string $tab): void
+    {
+        if (in_array($tab, ['queue', 'references'], true)) {
+            $this->tab = $tab;
+        }
     }
 
     public function saveReference(NovaPriceReferenceService $service): void
@@ -311,6 +321,7 @@ class ValuationDesk extends Component
     public function beginReferenceVerification(int $referenceId): void
     {
         abort_unless(auth()->user()->hasNovaRole(['team_lead_expert', 'admin']), 403);
+        $this->tab = 'references';
         $reference = NovaPriceReference::query()->where('verification_status', 'unverified')
             ->whereIn('created_by_user_id', $this->reviewableReferenceOwnerIds())
             ->findOrFail($referenceId);

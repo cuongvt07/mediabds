@@ -28,6 +28,7 @@ Use this checklist for each screen or user flow so the implementation stays alig
 - [ ] Keep desktop navigation and page density consistent with the reference; make mobile navigation compact and use bottom navigation, step forms, and cards where the document calls for them.
 - [ ] Use real supplied listing photos for property content. Do not substitute unrelated stock imagery when source photos exist.
 - [ ] Keep terminology consistent across UI, API, validation messages, status labels, and documentation.
+- NOVA screens use a compact 12 px data-text baseline, visibly bordered input controls and separated table rows. Desktop navigation can collapse to an icon rail and remembers the user's choice. Split screens with distinct dense work areas into task-oriented tabs so users only scroll within the selected area; preserve mobile touch target sizing.
 
 ## Match the documented behavior
 

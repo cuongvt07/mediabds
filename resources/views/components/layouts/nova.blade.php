@@ -16,17 +16,18 @@
     @livewireStyles
 </head>
 
-<body class="min-h-screen bg-[#f5f8f6] text-slate-800 antialiased" style="font-family:'Be Vietnam Pro',sans-serif">
-    <div class="min-h-screen lg:flex">
-        <aside class="hidden w-72 shrink-0 flex-col bg-[#0f3d2e] text-white lg:fixed lg:inset-y-0 lg:flex">
-            <a href="{{ route('nova.home') }}" class="flex min-h-[76px] items-center border-b border-white/10 px-7 py-5" aria-label="NOVA Living">
+<body class="nova-ui min-h-screen bg-[#f5f8f6] text-slate-800 antialiased" style="font-family:'Be Vietnam Pro',sans-serif">
+    <div class="min-h-screen lg:flex" x-data="{ collapsed: localStorage.getItem('nova-sidebar-collapsed') === '1', toggle() { this.collapsed = !this.collapsed; localStorage.setItem('nova-sidebar-collapsed', this.collapsed ? '1' : '0') } }" :style="'--nova-sidebar-width:' + (collapsed ? '76px' : '288px')">
+        <aside class="hidden shrink-0 flex-col bg-[#0f3d2e] text-white transition-[width] duration-200 lg:fixed lg:inset-y-0 lg:flex lg:w-[var(--nova-sidebar-width)]">
+            <a href="{{ route('nova.home') }}" class="flex min-h-[76px] items-center justify-center border-b border-white/10 px-4 py-5" :class="collapsed ? 'px-2' : 'lg:justify-start lg:px-7'" aria-label="NOVA Living">
+                <span x-show="collapsed" x-cloak class="grid h-10 w-10 place-items-center rounded-xl border border-[#E3C565]/50 text-sm font-bold text-[#E3C565]">N</span>
                 @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png')))
-                    <img src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-52 max-w-full object-contain object-left">
+                    <img x-show="!collapsed" x-cloak src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-52 max-w-full object-contain object-left">
                 @else
-                    <span class="text-lg font-semibold tracking-[0.16em]">NOVA <span class="text-[#E3C565]">LIVING</span></span>
+                    <span x-show="!collapsed" x-cloak class="text-lg font-semibold tracking-[0.16em]">NOVA <span class="text-[#E3C565]">LIVING</span></span>
                 @endif
             </a>
-            <nav class="flex-1 space-y-1 px-4 py-6" aria-label="Điều hướng chính">
+            <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5" :class="collapsed ? 'px-2' : 'lg:px-4'" aria-label="Điều hướng chính">
                 @php($novaNavItems = [
                     ['label' => 'Tổng quan', 'route' => 'nova.home', 'icon' => 'icon-tong-quan'],
                     ['label' => 'Nhân sự', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.staff' : null, 'icon' => 'icon-nhan-su'],
@@ -46,30 +47,31 @@
                 @foreach($novaNavItems as $item)
                     @php($iconPath = 'nova/thuong_hieu_ui/icons_svg/' . $item['icon'] . '.svg')
                     @if($item['route'])
-                        <a href="{{ route($item['route']) }}" @if(request()->routeIs($item['route'])) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs($item['route']) ? 'bg-white/10 text-white' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}">
+                        <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" aria-label="{{ $item['label'] }}" @if(request()->routeIs($item['route'])) aria-current="page" @endif class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs($item['route']) ? 'bg-white/10 text-white' : 'text-emerald-50/90 hover:bg-white/10 hover:text-white' }}" :class="collapsed ? 'justify-center px-2' : 'lg:px-4'">
                             <x-nova-icon :name="$item['icon']" />
-                            <span>{{ $item['label'] }}</span>
+                            <span x-show="!collapsed" x-cloak>{{ $item['label'] }}</span>
                         </a>
                     @else
-                        <span class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-emerald-50/80">
+                        <span class="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-emerald-50/80" title="{{ $item['label'] }}" :class="collapsed ? 'justify-center px-2' : 'lg:px-4'">
                             <x-nova-icon :name="$item['icon']" />
-                            <span class="flex-1">{{ $item['label'] }}</span><span class="text-[9px] uppercase tracking-wide text-[#E3C565]">{{ in_array($item['label'], ['Nhân sự', 'Nhật ký kiểm toán', 'Giao dịch & hoa hồng'], true) ? 'Chỉ Admin' : 'Đang triển khai' }}</span>
+                            <span class="flex-1" x-show="!collapsed" x-cloak>{{ $item['label'] }}</span><span x-show="!collapsed" x-cloak class="text-[9px] uppercase tracking-wide text-[#E3C565]">{{ in_array($item['label'], ['Nhân sự', 'Nhật ký kiểm toán', 'Giao dịch & hoa hồng'], true) ? 'Chỉ Admin' : 'Đang triển khai' }}</span>
                         </span>
                     @endif
                 @endforeach
             </nav>
-            <div class="border-t border-white/10 px-6 py-5">
-                <p class="truncate text-sm font-medium">{{ auth()->user()->name }}</p>
-                <p class="mt-1 text-xs text-emerald-50/60">{{ auth()->user()->novaStaffProfile->staff_code }}</p>
+            <div class="border-t border-white/10 px-4 py-4" :class="collapsed ? 'text-center' : 'lg:px-6'">
+                <p class="truncate text-sm font-medium" x-show="!collapsed" x-cloak>{{ auth()->user()->name }}</p>
+                <p class="mt-1 text-xs text-emerald-50/60" x-show="!collapsed" x-cloak>{{ auth()->user()->novaStaffProfile->staff_code }}</p>
             <form method="POST" action="{{ route('nova.logout') }}" class="mt-4">@csrf
-                    <button class="text-sm font-medium text-[#E3C565] hover:text-white">Đăng xuất</button>
+                    <button class="text-sm font-medium text-[#E3C565] hover:text-white" :title="collapsed ? 'Đăng xuất' : ''"><span x-show="collapsed">↪</span><span x-show="!collapsed" x-cloak>Đăng xuất</span></button>
                 </form>
             </div>
         </aside>
 
-        <div class="min-w-0 flex-1 pb-20 lg:ml-72 lg:pb-0">
+        <div class="min-w-0 flex-1 pb-20 lg:ml-[var(--nova-sidebar-width)] lg:pb-0">
             <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
                 <div class="flex items-center justify-between">
+                    <button type="button" @click="toggle()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-semibold text-[#0f3d2e] hover:bg-emerald-50 lg:grid" :aria-expanded="String(!collapsed)" :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'" :title="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"><span x-text="collapsed ? '›' : '‹'"></span></button>
                     <div>
                         @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-living-ngang.png')))
                             <img src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-ngang.png') }}" alt="NOVA Living" class="mb-1 h-auto w-32 object-contain object-left">
@@ -90,7 +92,7 @@
                     </div>
                 </div>
             </header>
-            <main class="p-5 sm:p-8">{{ $slot }}</main>
+            <main class="p-4 sm:p-6">{{ $slot }}</main>
         </div>
 
                 <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around gap-1 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur lg:hidden" aria-label="Điều hướng nhanh">

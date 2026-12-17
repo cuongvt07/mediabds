@@ -3,6 +3,12 @@
         <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ $successMessage }}</div>
     @endif
 
+    <nav class="flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm" aria-label="Các khu vực định giá">
+        <button type="button" wire:click="selectTab('queue')" @class(['min-h-10 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition', 'bg-[#0f3d2e] text-white' => $tab === 'queue', 'text-slate-600 hover:bg-emerald-50' => $tab !== 'queue'])>Hồ sơ định giá</button>
+        <button type="button" wire:click="selectTab('references')" @class(['min-h-10 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition', 'bg-[#0f3d2e] text-white' => $tab === 'references', 'text-slate-600 hover:bg-emerald-50' => $tab !== 'references'])>Sổ giá tham chiếu</button>
+    </nav>
+
+    @if($tab === 'references')
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-col gap-3 border-b border-slate-100 bg-[#f8fbf9] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
@@ -51,6 +57,7 @@
             @endforelse
         </div>
     </section>
+    @endif
 
     @if($showReferenceForm)
         <div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/50 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="reference-title">
@@ -93,6 +100,7 @@
         </div>
     @endif
 
+    @if($tab === 'queue')
     <section class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A227]">Chuyên gia · Trưởng phòng CG · Admin</p>
@@ -233,6 +241,7 @@
                 </article>
             @endforeach
         </section>
+    @endif
     @endif
 
     @if($showEstimateForm)

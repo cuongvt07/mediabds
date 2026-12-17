@@ -20,6 +20,49 @@
     .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
     .nova-mobile-usable select,
     .nova-mobile-usable textarea {
-        font-size: 16px;
+        font-size: 12px;
     }
+}
+
+.nova-ui {
+    font-size: 12px;
+}
+
+.nova-ui .text-sm {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.nova-ui .text-base {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.nova-ui input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.nova-ui select,
+.nova-ui textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 0.65rem;
+    background-color: #fff;
+    font-size: 12px;
+}
+
+.nova-ui input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+.nova-ui select:focus,
+.nova-ui textarea:focus {
+    border-color: #276c4b;
+    outline: 2px solid rgb(15 61 46 / 12%);
+    outline-offset: 1px;
+}
+
+.nova-ui table th {
+    border-bottom: 1px solid #dbe5df;
+}
+
+.nova-ui table td {
+    border-bottom: 1px solid #e8eeea;
+}
+
+.nova-ui [x-cloak] {
+    display: none !important;
 }
