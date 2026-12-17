@@ -4,6 +4,7 @@ namespace App\Livewire\Nova;
 
 use App\Models\Customer;
 use App\Models\CustomerWork;
+use App\Models\NovaAuditLog;
 use App\Models\NovaCustomerListingMatch;
 use App\Models\NovaCustomerNeed;
 use App\Models\NovaCustomerAppointment;
@@ -67,7 +68,8 @@ class CustomerDesk extends Component
 
     public function showMatches(int $needId): void
     {
-        $this->findVisibleNeed($needId);
+        $need = $this->findVisibleNeed($needId);
+        $this->auditCustomerRead('crm.customer_matches_viewed', NovaCustomerNeed::class, $need->id, ['customer_id' => $need->customer_id]);
         $this->selectedNeedId = $needId;
         $this->activeTab = 'matches';
     }
@@ -163,6 +165,7 @@ class CustomerDesk extends Component
         $this->authorizeDesk();
         $customer = Customer::query()->findOrFail($customerId);
         abort_unless(app(NovaCrmService::class)->customerVisible(auth()->user(), $customer), 403);
+        $this->auditCustomerRead('crm.customer_care_history_viewed', Customer::class, $customer->id, ['view' => 'care_history']);
         $this->activityCustomerId = $customerId;
         $this->selectedNeedId = null;
         $this->showAppointmentForm = false;
@@ -222,6 +225,14 @@ class CustomerDesk extends Component
             $customers->whereIn('assigned_user_id', $ids);
         });
         return $query;
+    }
+    private function auditCustomerRead(string $event, string $subjectType, int $subjectId, array $details): void
+    {
+        NovaAuditLog::query()->create([
+            'actor_user_id' => auth()->id(), 'event' => $event, 'subject_type' => $subjectType,
+            'subject_id' => $subjectId, 'reason' => 'authorized_crm_detail_view', 'new_values' => $details,
+            'ip_address' => request()?->ip(), 'user_agent' => request()?->userAgent(),
+        ]);
     }
     private function findVisibleNeed(int $id): NovaCustomerNeed { return $this->scopedNeeds()->with('customer')->findOrFail($id); }
     private function authorizeDesk(): void { abort_unless(auth()->user()?->hasNovaRole(['admin','team_lead_ctv','ctv','team_lead_expert','expert','consultant']) && auth()->user()->hasVerifiedNovaSession(), 403); }

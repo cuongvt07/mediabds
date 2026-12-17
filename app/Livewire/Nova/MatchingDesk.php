@@ -4,6 +4,7 @@ namespace App\Livewire\Nova;
 
 use App\Models\NovaCustomerListingMatch;
 use App\Models\NovaCustomerNeed;
+use App\Models\NovaAuditLog;
 use App\Models\NovaStaffRelationship;
 use App\Services\NovaCrmService;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,7 +62,13 @@ class MatchingDesk extends Component
     public function showMatches(int $needId): void
     {
         $this->authorizeDesk();
-        $this->visibleNeeds()->findOrFail($needId);
+        $need = $this->visibleNeeds()->findOrFail($needId);
+        NovaAuditLog::query()->create([
+            'actor_user_id' => Auth::id(), 'event' => 'crm.customer_matches_viewed',
+            'subject_type' => NovaCustomerNeed::class, 'subject_id' => $need->id,
+            'reason' => 'authorized_matching_detail_view', 'new_values' => ['customer_id' => $need->customer_id],
+            'ip_address' => request()?->ip(), 'user_agent' => request()?->userAgent(),
+        ]);
         $this->selectedNeedId = $needId;
     }
 
