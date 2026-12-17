@@ -3,6 +3,7 @@
 namespace App\Livewire\Nova;
 
 use App\Models\NovaCustomerNeed;
+use App\Models\NovaAuditLog;
 use App\Models\NovaStaffRelationship;
 use App\Models\NovaNotification;
 use App\Models\NovaTask;

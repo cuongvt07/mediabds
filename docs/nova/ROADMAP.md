@@ -338,3 +338,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - This review exposed a missing `App\\Models\\NovaStaffRelationship` import in `NovaListingWorkflowService`; fixed the namespace and repeated the branch-lead review successfully. PHP/Blade runtime was exercised by the real local Livewire request. No migration was needed.
 - The Expert valuation queue displayed the verified listing and preserved the original asking price separately. It showed no qualifying independent comparables and explicitly required at least three independently sourced assets. The proposal form requires a rationale and source, so no unsupported price was submitted and no approval/admission was simulated.
 - Remaining acceptance: complete the comparison worksheet and independent valuation approval only with three valid, independently sourced real references; then verify product approval and admission. Also continue CRM/task/reminder mutation checks and compare against the original organization mockup when available. No official certificate or government land-price determination is implied.
+
+## Local CRM, task and reminder mutations (2026-12-18)
+
+- On the synthetic Expert customer, created a future call appointment and confirmed it appeared in the seven-day reminder view without customer contact details; canceled the test appointment through CRM afterward. No message was sent externally.
+- Created a synthetic customer-linked task with a due time and reminder, then moved it from `open` to `in_progress`. The UI reported audit history for creation; the reminder view showed the future appointment separately from overdue tasks.
+- Task creation exposed a missing `App\\Models\\NovaAuditLog` import in `TaskDesk`; fixed it and repeated task creation and status transition successfully. No schema change was needed.
+- Remaining acceptance: complete privacy/mutation coverage across all CRM fields and each role's task/reminder assignment scope; avoid marking synthetic work complete as if real work occurred. Continue the valuation worksheet only when at least three independent verified reference sources are available.
