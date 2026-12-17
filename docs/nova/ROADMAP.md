@@ -17,7 +17,7 @@ This is the implemented route and data-scope coverage; it does not mark a role a
 | CG / Expert | No | Yes | Yes | Yes | Yes | Yes | Own submitted products, assigned customers, own tasks |
 | Nhân viên tư vấn | No | No | No | Yes | Yes | Yes | Assigned customers and tasks; no intake or valuation |
 
-**Still open:** browser acceptance with one account per role, role-specific desktop/mobile screenshots, field-level privacy checks for owner phone/exact address/legal files, and branch boundary checks on CRM/tasks/intake/valuation. Task filtering for TP CTV now reads the NOVA role correctly. Intake staff selection, workflow scope, edit rights, and service mutations now filter direct reports by the lead's own CTV or expert branch. Direct Livewire entry points for duplicate screening and decision modals now re-check intake authorization. These code changes still need role-account acceptance before this phase can close.
+**Still open:** field-level privacy checks inside intake and valuation workflows (owner phone, exact address, legal files), intake branch boundary/mutation acceptance, team-lead/expert/consultant task mutations, and organization-tree comparison with the original mockup. All six synthetic role types have passed local sign-in and dashboard desktop/mobile checks; CRM/valuation route scopes were spot-checked by role. Task filtering for TP CTV uses the NOVA role correctly, and intake service mutations filter direct reports by the lead's own CTV or expert branch.
 
 - **Preparation — complete:** dedicated branch, project documentation hub, Nova skill, and initial legacy database mapping are in place.
 - **Database foundation — applied to confirmed local dev DB:** the additive foundation migration is applied to MySQL `laravel` on `127.0.0.1`; the existing users, listings, and customers tables were empty before the migration. No existing business rows were changed.
@@ -136,7 +136,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Status transitions use a shared workflow service. Completing a customer-linked task writes a `customer_works` history entry and audit event atomically; completed tasks cannot be completed repeatedly or reopened through the status action. Reminder times are stored and shown; automatic delivery is not enabled.
 - Fixed the task customer's manager-scope lookup to use the canonical `nova_role` field, so team leads include customers assigned to their active direct reports.
 - CRM migration `2026_12_15_000004_create_nova_crm_tables` and task migration `2026_12_15_000005_create_nova_tasks_table` are applied to local MySQL database `laravel` on `127.0.0.1`. No production database was touched.
-- Admin local desktop and 390 px mobile view acceptance passes for tasks and reminders. Other roles, branch boundaries and mutation flows still need acceptance.
+- Admin and CTV local desktop/mobile views opened for tasks/reminders. Team-lead/expert/consultant scopes, scheduler delivery and mutation flows still need acceptance.
 - `NovaCrmDemoSeeder` has populated four synthetic local-only customer profiles and needs, four appointments, care-history entries, and tasks spanning open, in-progress, and completed states. These are demo fixtures, not real customer records.
 
 ## Marketing draft slice (2026-12-15)
@@ -166,7 +166,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - `/nova/reminders` gives each active role a scoped view of due task reminders, overdue work, and appointments in the next seven days. It reuses `nova_tasks` and `nova_customer_appointments`.
 - Customers' names/phones are not displayed in this screen. Authorized staff can complete an assigned in-scope task here; the action records the existing customer-care history and audit event in one transaction.
-- Role and branch scope mirrors the task desk. No external message or customer notification is sent. Admin local desktop/mobile view acceptance passes; role-specific scope and reminder scheduler acceptance remain pending.
+- Role and branch scope mirrors the task desk. No external message or customer notification is sent. Admin and CTV local desktop/mobile reminder views opened; other-role scope and reminder scheduler acceptance remain pending.
 
 ## In-app notification slice (2026-12-16)
 
@@ -322,4 +322,11 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Moved NOVA static images under `public/nova-assets` so the physical asset directory no longer shadows the `/nova` dashboard route in local Laragon/PHP serving. Updated desktop/mobile layout references.
 - Wrapped the dashboard's mobile and desktop layouts in one Livewire root element to prevent `MultipleRootElementsDetectedException` on `/nova`.
 - Confirmed the Admin dashboard renders at desktop and 390 px mobile widths. Intake, valuation, inventory, customer CRM, and matching desk routes opened in the local Admin session. Captured screenshots in `output/playwright/nova-dashboard-local-desktop.png` and `output/playwright/nova-dashboard-local-mobile.png`; browser console reported no errors.
-- Remaining: verify role-specific pages and field privacy across all six roles, and complete authenticated task/reminder browser acceptance. No schema change.
+- Remaining: verify detailed field privacy inside intake/valuation, authorized workflow mutations, and task/reminder scope for team leads, experts and consultants. No schema change.
+
+
+## Six-role local browser acceptance (2026-12-18)
+
+- Signed in with one synthetic account for each role type and captured the dashboard at 1440×900 and 390×844. Evidence images are local-only under output/playwright/nova-*-dashboard-local-*.png.
+- CRM lists followed the expected sample scopes: Admin system-wide, CTV/TP CTV A the CTV branch's two assigned customers, TP CG/Expert the expert branch's customer, and Consultant one assigned customer. Inventory detail shown to CTV omitted owner contact, exact address and detailed legal files. CTV valuation and Consultant intake returned HTTP 403; Expert and TP CG valuation routes opened.
+- Remaining acceptance: intake submission/review and valuation changes by authorized roles, full mutation checks for CRM/tasks/appointments, task/reminder scope across remaining roles, and the original organization mockup comparison. No schema change.
