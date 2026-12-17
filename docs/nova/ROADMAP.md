@@ -281,3 +281,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - `/nova/customers` separates assigned customer needs, product matches, and appointments/care history into task-focused tabs, preventing these dense panels from stacking into one long page.
 - Row actions switch to the relevant tab; empty states guide staff back to selecting a need or customer. Existing server-side role and record scope checks remain in place.
 - No schema change. Local database and browser acceptance remain pending.
+
+## Approved listing change requests (2026-12-17)
+
+- Inventory detail lets active NOVA inventory roles submit a reasoned proposal for title, description, legal status, land area, asking price/unit, video link and additional media. One pending proposal is allowed per listing; canonical listing fields remain unchanged until an Admin decision.
+- Admin reviews pending proposals in `/nova/inventory` with before/after values. Approval applies proposed data, records asking price as a new history row without overwriting approved final price, and audits the request/review. Rejection records reviewer, note and audit event. Only Admin can review.
+- An approved area or asking-price change supersedes the previous approved-final row and returns the verified workflow to `pending_approval`, so the listing leaves inventory until a new price and product approval are completed. Other allowed field changes preserve the approved-final price. Suggested/confirmed listing matches become stale; reverse matches are regenerated when the listing remains admitted.
+- Added `nova_listing_change_requests` as an additive migration and applied it to the confirmed local development database. No demo request was seeded. Live role/browser acceptance remains pending.

@@ -3,13 +3,19 @@
 namespace App\Livewire\Nova;
 
 use App\Models\RealEstateListing;
+use App\Models\NovaListingChangeRequest;
+use App\Services\NovaListingChangeRequestService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class InventoryDesk extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     public string $search = '';
     public string $propertyType = '';
@@ -19,6 +25,12 @@ class InventoryDesk extends Component
     public string $maxPrice = '';
     public string $availability = 'active';
     public ?int $selectedListingId = null;
+    public bool $showChangeRequest = false;
+    public array $changeForm = [];
+    public array $changeMedia = [];
+    public string $changeReason = '';
+    public string $reviewNote = '';
+    public string $changeMessage = '';
 
     public function mount(): void
     {
@@ -54,6 +66,60 @@ class InventoryDesk extends Component
         $this->selectedListingId = null;
     }
 
+    public function openChangeRequest(): void
+    {
+        $this->authorizeInventory();
+        $listing = $this->inventoryQuery()->whereKey($this->selectedListingId)->firstOrFail();
+        $workflow = $listing->novaWorkflow;
+        abort_if(NovaListingChangeRequest::query()->where('listing_id', $listing->id)->where('status', 'pending')->exists(), 409, 'Sản phẩm đang có yêu cầu chờ duyệt.');
+        $this->changeForm = ['title' => $listing->title, 'description' => $listing->description ?? '', 'legal_status' => $workflow?->legal_status ?? '', 'area' => $listing->area, 'asking_price' => $listing->price, 'price_unit' => $listing->price_unit, 'video_link' => $listing->youtube_link ?? ''];
+        $this->reset(['changeMedia', 'changeReason']);
+        $this->resetValidation();
+        $this->showChangeRequest = true;
+    }
+
+    public function submitChangeRequest(NovaListingChangeRequestService $service): void
+    {
+        $this->authorizeInventory();
+        $this->validate([
+            'changeForm.title' => ['required', 'string', 'min:8', 'max:255'],
+            'changeForm.description' => ['nullable', 'string', 'max:10000'],
+            'changeForm.legal_status' => ['required', 'string', 'max:80'],
+            'changeForm.area' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'changeForm.asking_price' => ['required', 'numeric', 'min:1', 'max:1000000000'],
+            'changeForm.price_unit' => ['required', 'in:Tỷ,Triệu,VND'],
+            'changeForm.video_link' => ['nullable', 'url', 'max:2048'],
+            'changeReason' => ['required', 'string', 'min:5', 'max:1000'],
+            'changeMedia' => ['array', 'max:10'], 'changeMedia.*' => ['file', 'mimes:jpg,jpeg,png,webp,mp4', 'max:20480'],
+        ]);
+        $paths = [];
+        try {
+            foreach ($this->changeMedia as $file) $paths[] = $file->store('nova/listing-changes/' . now()->format('Y/m'), 'local');
+            $service->submit(auth()->user(), (int) $this->selectedListingId, $this->changeForm, $this->changeReason, $paths);
+            $this->showChangeRequest = false;
+            $this->changeMessage = 'Đã gửi đề xuất chỉnh sửa. Sản phẩm chỉ cập nhật sau khi Admin duyệt.';
+            $this->reset(['changeMedia', 'changeReason']);
+        } catch (AuthorizationException $exception) { abort(403, $exception->getMessage()); }
+        catch (ValidationException $exception) {
+            foreach ($paths as $path) Storage::disk('local')->delete($path);
+            foreach ($exception->errors() as $field => $messages) $this->addError(str_starts_with($field, 'changeForm.') ? $field : $field, $messages[0]);
+        }
+    }
+
+    public function reviewChangeRequest(int $requestId, string $decision, NovaListingChangeRequestService $service): void
+    {
+        abort_unless(auth()->user()?->hasNovaRole(['admin']) && auth()->user()->hasVerifiedNovaSession(), 403);
+        $this->validate(['reviewNote' => [$decision === 'reject' ? 'required' : 'nullable', 'string', 'min:5', 'max:1000']]);
+        try {
+            if ($decision === 'approve') $service->approve(auth()->user(), $requestId, $this->reviewNote);
+            elseif ($decision === 'reject') $service->reject(auth()->user(), $requestId, $this->reviewNote);
+            else abort(404);
+            $this->reviewNote = '';
+            $this->changeMessage = $decision === 'approve' ? 'Đã duyệt đề xuất chỉnh sửa.' : 'Đã từ chối đề xuất chỉnh sửa.';
+        } catch (AuthorizationException $exception) { abort(403, $exception->getMessage()); }
+        catch (ValidationException $exception) { foreach ($exception->errors() as $field => $messages) $this->addError($field, $messages[0]); }
+    }
+
     public function render()
     {
         $this->authorizeInventory();
@@ -75,8 +141,11 @@ class InventoryDesk extends Component
         $selectedListing?->setAttribute('nova_approved_price', $selectedListing->novaValuations->first() ? (float) $selectedListing->novaValuations->first()->amount : null);
 
         $provinces = $this->inventoryQuery()->whereNotNull('province_name')->distinct()->orderBy('province_name')->pluck('province_name');
+        $pendingChanges = auth()->user()->hasNovaRole(['admin'])
+            ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
+            : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 

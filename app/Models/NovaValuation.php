@@ -12,7 +12,7 @@ class NovaValuation extends Model
         'ai_estimate', 'comparison_estimate', 'expert_proposal', 'approved_final',
     ];
 
-    public const STATUSES = ['recorded', 'proposed', 'approved', 'rejected'];
+    public const STATUSES = ['recorded', 'proposed', 'approved', 'rejected', 'superseded'];
 
     protected $guarded = [];
 
