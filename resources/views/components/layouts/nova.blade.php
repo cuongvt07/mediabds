@@ -86,7 +86,7 @@
 
         <div class="min-w-0 flex-1 pb-20 lg:ml-[var(--nova-sidebar-width)] lg:pb-0">
             <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur sm:px-5">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-3">
                     <button type="button" @click="toggle()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-semibold text-[#0f3d2e] hover:bg-emerald-50 lg:grid" :aria-expanded="String(!collapsed)" :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'" :title="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"><span x-text="collapsed ? '›' : '‹'"></span></button>
                     <h1 class="min-w-0 flex-1 truncate text-base font-semibold text-[#0f3d2e] sm:text-lg">{{ $title ?? 'NOVA Living' }}</h1>
             <div class="flex items-center gap-3">

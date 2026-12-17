@@ -20,7 +20,13 @@
     .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
     .nova-mobile-usable select,
     .nova-mobile-usable textarea {
-        font-size: 12px;
+        font-size: 16px;
+    }
+
+    .nova-ui .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    .nova-ui .nova-mobile-usable select,
+    .nova-ui .nova-mobile-usable textarea {
+        font-size: 16px;
     }
 }
 
@@ -45,6 +51,7 @@
     border-radius: 0.65rem;
     background-color: #fff;
     font-size: 12px;
+    padding-inline: 0.75rem;
 }
 
 .nova-ui input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,

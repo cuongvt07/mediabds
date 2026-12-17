@@ -266,3 +266,4 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Mobile keeps five quick destinations and adds a grouped All Functions sheet for all permitted routes, including logout.
 - Removed the repeated CRM introduction cards and implementation-only copy; compacted shared header and page spacing to keep customer actions and records higher in the viewport.
 - No schema or migration change. CRM mockup image was not found in the workspace; the layout follows section A5 and the documented fixed-sidebar/mobile behavior. Local browser and role acceptance remain pending.
+- Claude review adjustments: mobile CRM controls use 16 px text, form fields have 12 px horizontal padding, and the desktop title has a 12 px gap from the sidebar toggle. Verified with PHP 8.2 Blade view caching and a fresh Vite build.
