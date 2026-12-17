@@ -267,3 +267,17 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Removed the repeated CRM introduction cards and implementation-only copy; compacted shared header and page spacing to keep customer actions and records higher in the viewport.
 - No schema or migration change. CRM mockup image was not found in the workspace; the layout follows section A5 and the documented fixed-sidebar/mobile behavior. Local browser and role acceptance remain pending.
 - Claude review adjustments: mobile CRM controls use 16 px text, form fields have 12 px horizontal padding, and the desktop title has a 12 px gap from the sidebar toggle. Verified with PHP 8.2 Blade view caching and a fresh Vite build.
+
+
+## CRM workspace tabs (2026-12-17)
+
+- `/nova/customers` now separates assigned customer needs, product matches, and appointments/care history into three task-focused tabs so the list, matches and care panels do not stack into one long page.
+- Row actions switch to the relevant tab; empty states guide staff back to selecting a need or customer. Server-side role and record scope checks remain in place.
+- No schema change. Local DB/browser acceptance remains pending.
+
+
+## CRM workspace tabs (2026-12-17)
+
+- `/nova/customers` separates assigned customer needs, product matches, and appointments/care history into task-focused tabs, preventing these dense panels from stacking into one long page.
+- Row actions switch to the relevant tab; empty states guide staff back to selecting a need or customer. Existing server-side role and record scope checks remain in place.
+- No schema change. Local database and browser acceptance remain pending.

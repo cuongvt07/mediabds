@@ -15,6 +15,7 @@ use Livewire\WithPagination;
 class CustomerDesk extends Component
 {
     use WithPagination;
+    public string $activeTab = 'needs';
     public bool $showForm = false;
     public bool $showAppointmentForm = false;
     public ?int $selectedNeedId = null;
@@ -55,7 +56,20 @@ class CustomerDesk extends Component
         return view('livewire.nova.customer-desk', compact('needs', 'matches', 'activities', 'appointments'))->layout('components.layouts.nova', ['title' => 'Khách hàng & ghép nhu cầu']);
     }
 
-    public function openForm(): void { $this->resetValidation(); $this->form = array_fill_keys(array_keys($this->form), ''); $this->form['transaction_type'] = 'sale'; $this->showForm = true; }
+    public function selectTab(string $tab): void
+    {
+        abort_unless(in_array($tab, ['needs', 'matches', 'care'], true), 422);
+        $this->activeTab = $tab;
+    }
+
+    public function openForm(): void { $this->activeTab = 'needs'; $this->resetValidation(); $this->form = array_fill_keys(array_keys($this->form), ''); $this->form['transaction_type'] = 'sale'; $this->showForm = true; }
+
+    public function showMatches(int $needId): void
+    {
+        $this->findVisibleNeed($needId);
+        $this->selectedNeedId = $needId;
+        $this->activeTab = 'matches';
+    }
 
     public function saveNeed(NovaCrmService $service): void
     {
@@ -83,6 +97,7 @@ class CustomerDesk extends Component
         $need = $this->findVisibleNeed($needId);
         $count = $service->generateMatches(auth()->user(), $need);
         $this->selectedNeedId = $needId;
+        $this->activeTab = 'matches';
         $this->successMessage = $count ? "Đã cập nhật {$count} đề xuất từ sản phẩm đã vào kho. Nhân viên cần xác nhận trước khi giới thiệu." : 'Chưa có sản phẩm trong kho đạt ngưỡng phù hợp với nhu cầu này.';
     }
 
@@ -97,6 +112,7 @@ class CustomerDesk extends Component
         $this->authorizeDesk();
         $this->findVisibleNeed($needId);
         $this->selectedNeedId = $needId;
+        $this->activeTab = 'care';
         $this->appointmentNeedId = $needId;
         $this->appointmentAt = now()->addDay()->setTime(9, 0)->format('Y-m-d\\TH:i');
         $this->appointmentType = 'call';
@@ -147,6 +163,9 @@ class CustomerDesk extends Component
         $customer = Customer::query()->findOrFail($customerId);
         abort_unless(app(NovaCrmService::class)->customerVisible(auth()->user(), $customer), 403);
         $this->activityCustomerId = $customerId;
+        $this->selectedNeedId = null;
+        $this->showAppointmentForm = false;
+        $this->activeTab = 'care';
         $this->activityContent = '';
     }
 
