@@ -17,17 +17,6 @@
         min-height: 44px;
     }
 
-    .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
-    .nova-mobile-usable select,
-    .nova-mobile-usable textarea {
-        font-size: 16px;
-    }
-
-    .nova-ui .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
-    .nova-ui .nova-mobile-usable select,
-    .nova-ui .nova-mobile-usable textarea {
-        font-size: 16px;
-    }
 }
 
 .nova-ui {
@@ -72,4 +61,18 @@
 
 .nova-ui [x-cloak] {
     display: none !important;
+}
+
+@media (max-width: 639px) {
+    .nova-ui input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    .nova-ui select,
+    .nova-ui textarea {
+        font-size: 16px;
+    }
+
+    .nova-ui input.text-sm,
+    .nova-ui select.text-sm,
+    .nova-ui textarea.text-sm {
+        font-size: 16px;
+    }
 }
