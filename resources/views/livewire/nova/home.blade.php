@@ -44,7 +44,7 @@
         <div class="relative z-10 flex min-h-[270px] items-start justify-between gap-8 p-8 xl:p-10">
             <div class="max-w-3xl">
                 <div class="flex items-center gap-4">
-                    <x-nova-logo :size="64" />
+                    <x-nova-logo :size="88" />
                     <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-[#a68119]">Kiến tạo cuộc sống thịnh vượng</p><h2 class="mt-1 text-3xl font-bold text-[#0f3d2e]">NOVA Living</h2></div>
                 </div>
                 <p class="mt-6 text-sm font-medium text-slate-600">Xin chào, <span class="font-bold text-[#0f3d2e]">{{ auth()->user()->name }}</span></p>

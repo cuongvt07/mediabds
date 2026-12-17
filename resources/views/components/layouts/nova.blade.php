@@ -85,14 +85,14 @@
         </aside>
 
         <div class="min-w-0 flex-1 pb-20 lg:ml-[var(--nova-sidebar-width)] lg:pb-0">
-            <header class="max-lg:hidden sticky top-0 z-20 overflow-hidden border-b border-emerald-900/10 bg-gradient-to-r from-white via-white/95 to-emerald-50/90 px-3 py-2.5 backdrop-blur sm:px-5">
-                <img src="{{ asset('nova/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 h-full w-[58%] object-cover object-center opacity-40 [mask-image:linear-gradient(to_right,transparent,black_42%)]">
+            <header class="max-lg:hidden sticky top-0 z-20 overflow-hidden border-b border-emerald-900/10 bg-gradient-to-r from-white via-white/95 to-emerald-50/90 px-3 py-2.5 pr-5 backdrop-blur sm:px-5 sm:pr-8">
+                <img src="{{ asset('nova/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 h-full w-[52%] object-cover object-center opacity-35 [mask-image:linear-gradient(to_right,transparent,black_42%)]">
                 <div class="relative z-10 flex items-center justify-between gap-3">
                     <button type="button" @click="toggle()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-semibold text-[#0f3d2e] hover:bg-emerald-50 lg:grid" :aria-expanded="String(!collapsed)" :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'" :title="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"><span x-text="collapsed ? '›' : '‹'"></span></button>
                     <h1 class="min-w-0 flex-1 truncate text-base font-semibold text-[#0f3d2e] sm:text-lg">{{ $title ?? 'NOVA Living' }}</h1>
             <div class="flex items-center gap-3">
                 @php($novaUnreadNotifications = auth()->user()->novaNotifications()->whereNull('read_at')->count())
-                <a href="{{ route('nova.notifications') }}" aria-label="Thông báo, {{ $novaUnreadNotifications }} chưa đọc" class="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-[#0f3d2e] hover:bg-emerald-50">
+                <a href="{{ route('nova.notifications') }}" aria-label="Thông báo, {{ $novaUnreadNotifications }} chưa đọc" class="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-900/10 bg-white/90 px-3 text-sm font-semibold text-[#0f3d2e] shadow-sm backdrop-blur hover:bg-white">
                     <x-nova-icon name="icon-thong-bao" class="h-5 w-5"/><span class="hidden sm:inline">Thông báo</span>
                     @if($novaUnreadNotifications > 0)<span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{{ $novaUnreadNotifications > 99 ? '99+' : $novaUnreadNotifications }}</span>@endif
                 </a>

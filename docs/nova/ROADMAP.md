@@ -315,3 +315,4 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - The desktop content header now carries the same NOVA city-banner artwork used by mobile headers while keeping its existing compact height and page title/notification controls.
 - The desktop dashboard now follows the mobile visual direction with the supplied city banner, house artwork, NOVA brand mark, welcome panel, and a compact role-aware quick-access grid. The previous long catalog of explanatory cards was removed; other destinations remain in the role-filtered navigation.
 - No schema change was needed. PHP 8.2 Blade view caching and Vite production build pass; desktop/browser role acceptance remains pending.
+- Claude review adjustment: enlarge the desktop hero mark, give the notification control an opaque surface, and preserve extra right-side header padding so the banner does not compete with the action.
