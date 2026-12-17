@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'NOVA Living' }} — NOVA Living</title>
     <link rel="manifest" href="{{ asset('nova.webmanifest') }}">
-    @if(is_file(public_path('nova/thuong_hieu_ui/favicon-64.png')))<link rel="icon" type="image/png" sizes="64x64" href="{{ asset('nova/thuong_hieu_ui/favicon-64.png') }}">@endif
-    @if(is_file(public_path('nova/thuong_hieu_ui/favicon-192.png')))<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('nova/thuong_hieu_ui/favicon-192.png') }}">@endif
-    @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-avatar-tron.png')))<link rel="apple-touch-icon" href="{{ asset('nova/thuong_hieu_ui/logo-nova-avatar-tron.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/favicon-64.png')))<link rel="icon" type="image/png" sizes="64x64" href="{{ asset('nova-assets/thuong_hieu_ui/favicon-64.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/favicon-192.png')))<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('nova-assets/thuong_hieu_ui/favicon-192.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/logo-nova-avatar-tron.png')))<link rel="apple-touch-icon" href="{{ asset('nova-assets/thuong_hieu_ui/logo-nova-avatar-tron.png') }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,8 +21,8 @@
         <aside class="hidden shrink-0 flex-col bg-[#0f3d2e] text-white transition-[width] duration-200 lg:fixed lg:inset-y-0 lg:flex lg:w-[var(--nova-sidebar-width)]">
             <a href="{{ route('nova.home') }}" class="flex min-h-[76px] items-center justify-center border-b border-white/10 px-4 py-5" :class="collapsed ? 'px-2' : 'lg:justify-start lg:px-7'" aria-label="NOVA Living">
                 <span x-show="collapsed" x-cloak class="grid h-10 w-10 place-items-center rounded-xl border border-[#E3C565]/50 text-sm font-bold text-[#E3C565]">N</span>
-                @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png')))
-                    <img x-show="!collapsed" x-cloak src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-52 max-w-full object-contain object-left">
+                @if(is_file(public_path('nova-assets/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png')))
+                    <img x-show="!collapsed" x-cloak src="{{ asset('nova-assets/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-52 max-w-full object-contain object-left">
                 @else
                     <span x-show="!collapsed" x-cloak class="text-lg font-semibold tracking-[0.16em]">NOVA <span class="text-[#E3C565]">LIVING</span></span>
                 @endif
@@ -86,7 +86,7 @@
 
         <div class="min-w-0 flex-1 pb-20 lg:ml-[var(--nova-sidebar-width)] lg:pb-0">
             <header class="max-lg:hidden sticky top-0 z-20 overflow-hidden border-b border-emerald-900/10 bg-gradient-to-r from-white via-white/95 to-emerald-50/90 px-3 py-2.5 pr-5 backdrop-blur sm:px-5 sm:pr-8">
-                <img src="{{ asset('nova/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 h-full w-[52%] object-cover object-center opacity-35 [mask-image:linear-gradient(to_right,transparent,black_42%)]">
+                <img src="{{ asset('nova-assets/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-0 h-full w-[52%] object-cover object-center opacity-35 [mask-image:linear-gradient(to_right,transparent,black_42%)]">
                 <div class="relative z-10 flex items-center justify-between gap-3">
                     <button type="button" @click="toggle()" class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-lg font-semibold text-[#0f3d2e] hover:bg-emerald-50 lg:grid" :aria-expanded="String(!collapsed)" :aria-label="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'" :title="collapsed ? 'Mở rộng menu' : 'Thu gọn menu'"><span x-text="collapsed ? '›' : '‹'"></span></button>
                     <h1 class="min-w-0 flex-1 truncate text-base font-semibold text-[#0f3d2e] sm:text-lg">{{ $title ?? 'NOVA Living' }}</h1>
@@ -140,7 +140,7 @@
                 </nav>
                 <form method="POST" action="{{ route('nova.logout') }}" class="mt-4">@csrf<button class="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-emerald-50 px-3 text-left text-base font-semibold text-[#0f3d2e]"><span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#1f7a4f]"><x-nova-icon name="icon-dang-xuat" class="h-5 w-5"/></span><span class="flex-1">Đăng xuất</span><span class="text-xl text-slate-500" aria-hidden="true">›</span></button></form>
             </section>
-            <img src="{{ asset('nova/art/skyline.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none block h-28 w-full object-cover opacity-90">
+            <img src="{{ asset('nova-assets/art/skyline.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none block h-28 w-full object-cover opacity-90">
         </div>
     </div>
     <style>[x-cloak]{display:none!important}nav[aria-label="Điều hướng nhanh"] a[aria-current=page]{position:relative}nav[aria-label="Điều hướng nhanh"] a[aria-current=page]::after{content:"";position:absolute;left:25%;right:25%;bottom:-6px;height:3px;border-radius:3px;background:#1f7a4f}.nova-nav-scroll{scrollbar-width:none}.nova-nav-scroll::-webkit-scrollbar{display:none}</style>

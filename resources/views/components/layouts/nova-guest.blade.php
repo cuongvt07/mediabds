@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NOVA Living — Đăng nhập</title>
     <link rel="manifest" href="{{ asset('nova.webmanifest') }}">
-    @if(is_file(public_path('nova/thuong_hieu_ui/favicon-64.png')))<link rel="icon" type="image/png" sizes="64x64" href="{{ asset('nova/thuong_hieu_ui/favicon-64.png') }}">@endif
-    @if(is_file(public_path('nova/thuong_hieu_ui/favicon-192.png')))<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('nova/thuong_hieu_ui/favicon-192.png') }}">@endif
-    @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-avatar-tron.png')))<link rel="apple-touch-icon" href="{{ asset('nova/thuong_hieu_ui/logo-nova-avatar-tron.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/favicon-64.png')))<link rel="icon" type="image/png" sizes="64x64" href="{{ asset('nova-assets/thuong_hieu_ui/favicon-64.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/favicon-192.png')))<link rel="icon" type="image/png" sizes="192x192" href="{{ asset('nova-assets/thuong_hieu_ui/favicon-192.png') }}">@endif
+    @if(is_file(public_path('nova-assets/thuong_hieu_ui/logo-nova-avatar-tron.png')))<link rel="apple-touch-icon" href="{{ asset('nova-assets/thuong_hieu_ui/logo-nova-avatar-tron.png') }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,8 +20,8 @@
     <main class="min-h-screen grid lg:grid-cols-[1fr_1fr]">
         <section class="hidden lg:flex flex-col justify-between bg-[#0f3d2e] px-14 py-12 text-white">
             <a href="{{ route('nova.login') }}" class="inline-flex min-h-14 items-center" aria-label="NOVA Living">
-                @if(is_file(public_path('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png')))
-                    <img src="{{ asset('nova/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-56 max-w-full object-contain object-left">
+                @if(is_file(public_path('nova-assets/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png')))
+                    <img src="{{ asset('nova-assets/thuong_hieu_ui/logo-nova-living-trang-nen-emerald.png') }}" alt="NOVA Living" class="h-auto w-56 max-w-full object-contain object-left">
                 @else
                     <span class="text-xl font-semibold tracking-[0.18em]">NOVA <span class="text-[#E3C565]">LIVING</span></span>
                 @endif
@@ -36,7 +36,7 @@
 
         <section class="flex min-h-screen flex-col justify-start lg:items-center lg:justify-center lg:px-10 lg:py-10">
             <div class="relative overflow-hidden px-6 pb-20 pt-12 text-center text-white lg:hidden">
-                <img src="{{ asset('nova/art/night-city.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full scale-125 object-cover object-bottom opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black_70%)]">
+                <img src="{{ asset('nova-assets/art/night-city.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full scale-125 object-cover object-bottom opacity-60 [mask-image:linear-gradient(to_bottom,transparent,black_70%)]">
                 <a href="{{ route('nova.login') }}" class="relative inline-flex flex-col items-center" aria-label="NOVA Living">
                     <x-nova-logo :size="104" />
                     <span class="mt-3 text-3xl font-extrabold tracking-[0.12em]">NOVA LIVING</span>
@@ -46,7 +46,7 @@
             <div class="relative z-10 w-full max-lg:-mt-8 max-lg:flex-1 max-lg:px-4 lg:max-w-md">
                 {{ $slot }}
             </div>
-            <img src="{{ asset('nova/art/wave-footer.jpg') }}" alt="" aria-hidden="true" class="mt-auto h-14 w-full object-cover lg:hidden">
+            <img src="{{ asset('nova-assets/art/wave-footer.jpg') }}" alt="" aria-hidden="true" class="mt-auto h-14 w-full object-cover lg:hidden">
         </section>
     </main>
     @livewireScripts

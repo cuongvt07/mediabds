@@ -1,6 +1,7 @@
 @php($novaRoles = ['admin', 'team_lead_ctv', 'ctv', 'team_lead_expert', 'expert', 'consultant'])
 @php($novaUnread = auth()->user()->novaNotifications()->whereNull('read_at')->count())
 
+<div>
 <div class="-m-3 lg:hidden">
     <div class="relative overflow-hidden bg-gradient-to-b from-[#e3f5ec] to-[#d4eee2]">
         <div class="relative flex items-center gap-3 px-4 pb-1 pt-4">
@@ -8,11 +9,11 @@
             <div class="min-w-0 flex-1"><p class="text-2xl font-bold leading-tight text-[#0f3d2e]">NOVA Living</p><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-600">Kiến tạo cuộc sống thịnh vượng</p></div>
             <a href="{{ route('nova.notifications') }}" aria-label="Thông báo, {{ $novaUnread }} chưa đọc" class="relative grid h-11 w-11 place-items-center rounded-full text-[#0f3d2e]"><x-nova-icon name="icon-thong-bao" class="h-6 w-6"/>@if($novaUnread > 0)<span class="absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">{{ $novaUnread > 99 ? '99+' : $novaUnread }}</span>@endif</a>
         </div>
-        <img src="{{ asset('nova/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none relative mt-1 block h-auto w-full">
+        <img src="{{ asset('nova-assets/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none relative mt-1 block h-auto w-full">
     </div>
     <div class="relative -mt-8 space-y-5 px-4 pb-6">
         <section class="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-white p-5 shadow-lg shadow-emerald-950/5">
-            <img src="{{ asset('nova/art/house-wide.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -bottom-2 -right-6 h-24 w-auto mix-blend-multiply">
+            <img src="{{ asset('nova-assets/art/house-wide.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -bottom-2 -right-6 h-24 w-auto mix-blend-multiply">
             <div class="flex items-center gap-2 text-sm text-slate-700"><span class="text-2xl" aria-hidden="true">👋</span><span>Xin chào,<br><strong class="text-base text-[#0f3d2e]">{{ auth()->user()->name }}</strong></span></div>
             <h2 class="mt-3 text-2xl font-bold leading-tight text-[#0f3d2e]">Không gian vận hành <span class="text-3xl">NOVA Living</span></h2>
             <p class="mt-2 max-w-[58%] text-sm leading-6 text-slate-600">Mọi công việc và dữ liệu NOVA trong tầm tay.</p>
@@ -39,8 +40,8 @@
 
 <div class="mx-auto hidden max-w-7xl space-y-6 lg:block">
     <section class="relative isolate min-h-[270px] overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-[#f3fbf6] via-white to-[#d4eee2] shadow-sm">
-        <img src="{{ asset('nova/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-center opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_25%)]">
-        <img src="{{ asset('nova/art/house-wide.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -bottom-5 right-8 z-0 hidden h-52 w-auto mix-blend-multiply xl:block">
+        <img src="{{ asset('nova-assets/art/header-banner.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] w-full object-cover object-center opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_25%)]">
+        <img src="{{ asset('nova-assets/art/house-wide.jpg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute -bottom-5 right-8 z-0 hidden h-52 w-auto mix-blend-multiply xl:block">
         <div class="relative z-10 flex min-h-[270px] items-start justify-between gap-8 p-8 xl:p-10">
             <div class="max-w-3xl">
                 <div class="flex items-center gap-4">
@@ -78,4 +79,6 @@
             <div class="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm"><span class="grid h-12 w-12 place-items-center rounded-xl bg-emerald-50 text-[#1f7a4f]"><x-nova-icon name="icon-nhan-su" class="h-7 w-7"/></span><p class="mt-4 text-base font-bold text-[#0f3d2e]">Tài khoản</p><p class="mt-1 text-sm text-slate-600">Mã nhân sự {{ auth()->user()->novaStaffProfile->staff_code }}</p></div>
         </div>
     </section>
+</div>
+
 </div>

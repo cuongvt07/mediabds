@@ -316,3 +316,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - The desktop dashboard now follows the mobile visual direction with the supplied city banner, house artwork, NOVA brand mark, welcome panel, and a compact role-aware quick-access grid. The previous long catalog of explanatory cards was removed; other destinations remain in the role-filtered navigation.
 - No schema change was needed. PHP 8.2 Blade view caching and Vite production build pass; desktop/browser role acceptance remains pending.
 - Claude review adjustment: enlarge the desktop hero mark, give the notification control an opaque surface, and preserve extra right-side header padding so the banner does not compete with the action.
+
+## Local dashboard route and responsive acceptance (2026-12-18)
+
+- Moved NOVA static images under `public/nova-assets` so the physical asset directory no longer shadows the `/nova` dashboard route in local Laragon/PHP serving. Updated desktop/mobile layout references.
+- Wrapped the dashboard's mobile and desktop layouts in one Livewire root element to prevent `MultipleRootElementsDetectedException` on `/nova`.
+- Confirmed the Admin dashboard renders at desktop and 390 px mobile widths. Intake, valuation, inventory, customer CRM, and matching desk routes opened in the local Admin session. Captured screenshots in `output/playwright/nova-dashboard-local-desktop.png` and `output/playwright/nova-dashboard-local-mobile.png`; browser console reported no errors.
+- Remaining: verify role-specific pages and field privacy across all six roles, and complete authenticated task/reminder browser acceptance. No schema change.
