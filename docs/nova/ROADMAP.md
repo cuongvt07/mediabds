@@ -136,7 +136,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Status transitions use a shared workflow service. Completing a customer-linked task writes a `customer_works` history entry and audit event atomically; completed tasks cannot be completed repeatedly or reopened through the status action. Reminder times are stored and shown; automatic delivery is not enabled.
 - Fixed the task customer's manager-scope lookup to use the canonical `nova_role` field, so team leads include customers assigned to their active direct reports.
 - CRM migration `2026_12_15_000004_create_nova_crm_tables` and task migration `2026_12_15_000005_create_nova_tasks_table` are applied to local MySQL database `laravel` on `127.0.0.1`. No production database was touched.
-- Browser interaction and role/branch acceptance, including mobile layout, remain pending.
+- Admin local desktop and 390 px mobile view acceptance passes for tasks and reminders. Other roles, branch boundaries and mutation flows still need acceptance.
 - `NovaCrmDemoSeeder` has populated four synthetic local-only customer profiles and needs, four appointments, care-history entries, and tasks spanning open, in-progress, and completed states. These are demo fixtures, not real customer records.
 
 ## Marketing draft slice (2026-12-15)
@@ -166,7 +166,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - `/nova/reminders` gives each active role a scoped view of due task reminders, overdue work, and appointments in the next seven days. It reuses `nova_tasks` and `nova_customer_appointments`.
 - Customers' names/phones are not displayed in this screen. Authorized staff can complete an assigned in-scope task here; the action records the existing customer-care history and audit event in one transaction.
-- Role and branch scope mirrors the task desk. No external message or customer notification is sent. Runtime browser acceptance remains pending.
+- Role and branch scope mirrors the task desk. No external message or customer notification is sent. Admin local desktop/mobile view acceptance passes; role-specific scope and reminder scheduler acceptance remain pending.
 
 ## In-app notification slice (2026-12-16)
 

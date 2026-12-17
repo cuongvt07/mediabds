@@ -51,7 +51,7 @@ See `/nova/customers` for customer profiles, need capture, care history and appo
 
 ## Work and reminder implementation note
 
-See `/nova/tasks`. Work items can be assigned within the active management branch, optionally linked to a visible customer and need, given a due time and reminder time, edited with before/after audit values, and moved through open, in-progress and completed states. Status transitions share one server-side workflow; completion writes customer-linked work to the legacy `customer_works` timeline and records an audit event atomically, and the completed state cannot be applied repeatedly. Migration is applied locally; reminder delivery, role acceptance and desktop/mobile visual acceptance remain pending.
+See `/nova/tasks`. Work items can be assigned within the active management branch, optionally linked to a visible customer and need, given a due time and reminder time, edited with before/after audit values, and moved through open, in-progress and completed states. Status transitions share one server-side workflow; completion writes customer-linked work to the legacy `customer_works` timeline and records an audit event atomically, and the completed state cannot be applied repeatedly. Migration is applied locally; Admin task list opened at desktop/mobile widths. Role-specific scope and task mutations still need acceptance.
 
 ## Marketing draft implementation note
 
@@ -67,7 +67,7 @@ See `/nova/audit`. The screen is read-only and Admin-only because before/after r
 
 ## In-app reminders implementation note
 
-See `/nova/reminders`. It summarizes scoped task reminders, overdue tasks and upcoming appointments without customer contact details. Authorized staff can complete an assigned in-scope task; the action records customer-care history and an audit event transactionally. Past scheduled appointments appear in a separate outcome queue: staff can record required feedback as completed or cancel the appointment, using the CRM service's locked status transition and audit behavior. It does not send push messages or contact customers. No migration is needed; browser and role acceptance remain pending.
+See `/nova/reminders`. It summarizes scoped task reminders, overdue tasks and upcoming appointments without customer contact details. Authorized staff can complete an assigned in-scope task; the action records customer-care history and an audit event transactionally. Past scheduled appointments appear in a separate outcome queue: staff can record required feedback as completed or cancel the appointment, using the CRM service's locked status transition and audit behavior. It does not send push messages or contact customers. No migration is needed; Admin reminder view opened at desktop/mobile widths. Other-role scope and scheduler delivery still need acceptance.
 
 ## In-app notification implementation note
 
