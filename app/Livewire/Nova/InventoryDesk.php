@@ -4,6 +4,7 @@ namespace App\Livewire\Nova;
 
 use App\Models\RealEstateListing;
 use App\Models\NovaListingChangeRequest;
+use App\Models\NovaStaffRelationship;
 use App\Services\NovaListingChangeRequestService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
@@ -31,6 +32,7 @@ class InventoryDesk extends Component
     public string $changeReason = '';
     public string $reviewNote = '';
     public string $changeMessage = '';
+    public string $changeError = '';
 
     public function mount(): void
     {
@@ -58,23 +60,33 @@ class InventoryDesk extends Component
         $this->authorizeInventory();
         $this->selectedListingId = $this->inventoryQuery()->whereKey($listingId)->value('id');
         abort_if(! $this->selectedListingId, 404);
+        $this->changeError = '';
     }
 
     public function closeListing(): void
     {
         $this->authorizeInventory();
         $this->selectedListingId = null;
+        $this->showChangeRequest = false;
     }
 
     public function openChangeRequest(): void
     {
         $this->authorizeInventory();
         $listing = $this->inventoryQuery()->whereKey($this->selectedListingId)->firstOrFail();
+        if (! $this->canProposeChanges($listing)) {
+            $this->changeError = 'Sản phẩm nằm ngoài phạm vi nguồn hàng được giao cho bạn.';
+            return;
+        }
         $workflow = $listing->novaWorkflow;
-        abort_if(NovaListingChangeRequest::query()->where('listing_id', $listing->id)->where('status', 'pending')->exists(), 409, 'Sản phẩm đang có yêu cầu chờ duyệt.');
+        if (NovaListingChangeRequest::query()->where('listing_id', $listing->id)->where('status', 'pending')->exists()) {
+            $this->changeError = 'Sản phẩm đang có yêu cầu chỉnh sửa chờ Admin duyệt.';
+            return;
+        }
         $this->changeForm = ['title' => $listing->title, 'description' => $listing->description ?? '', 'legal_status' => $workflow?->legal_status ?? '', 'area' => $listing->area, 'asking_price' => $listing->price, 'price_unit' => $listing->price_unit, 'video_link' => $listing->youtube_link ?? ''];
         $this->reset(['changeMedia', 'changeReason']);
         $this->resetValidation();
+        $this->changeError = '';
         $this->showChangeRequest = true;
     }
 
@@ -84,13 +96,31 @@ class InventoryDesk extends Component
         $this->validate([
             'changeForm.title' => ['required', 'string', 'min:8', 'max:255'],
             'changeForm.description' => ['nullable', 'string', 'max:10000'],
-            'changeForm.legal_status' => ['required', 'string', 'max:80'],
+            'changeForm.legal_status' => ['nullable', 'string', 'max:80'],
             'changeForm.area' => ['required', 'numeric', 'min:1', 'max:1000000'],
             'changeForm.asking_price' => ['required', 'numeric', 'min:1', 'max:1000000000'],
             'changeForm.price_unit' => ['required', 'in:Tỷ,Triệu,VND'],
             'changeForm.video_link' => ['nullable', 'url', 'max:2048'],
             'changeReason' => ['required', 'string', 'min:5', 'max:1000'],
             'changeMedia' => ['array', 'max:10'], 'changeMedia.*' => ['file', 'mimes:jpg,jpeg,png,webp,mp4', 'max:20480'],
+        ], [
+            'required' => 'Vui lòng nhập :attribute.',
+            'min.string' => ':attribute cần có ít nhất :min ký tự.',
+            'max.string' => ':attribute không được vượt quá :max ký tự.',
+            'numeric' => ':attribute phải là số hợp lệ.',
+            'url' => ':attribute cần là một liên kết hợp lệ.',
+            'in' => 'Giá trị :attribute không hợp lệ.',
+            'min.numeric' => ':attribute cần lớn hơn hoặc bằng :min.',
+            'max.numeric' => ':attribute không được lớn hơn :max.',
+            'max.array' => 'Chỉ được tải lên tối đa :max tệp.',
+            'max.file' => 'Mỗi tệp không được vượt quá :max kilobyte.',
+            'mimes' => 'Tệp cần có định dạng: :values.',
+        ], [
+            'changeForm.title' => 'tiêu đề', 'changeForm.description' => 'mô tả',
+            'changeForm.legal_status' => 'tình trạng pháp lý', 'changeForm.area' => 'diện tích đất',
+            'changeForm.asking_price' => 'giá chào', 'changeForm.price_unit' => 'đơn vị giá',
+            'changeForm.video_link' => 'liên kết video', 'changeReason' => 'lý do đề xuất',
+            'changeMedia' => 'ảnh hoặc video bổ sung', 'changeMedia.*' => 'tệp ảnh hoặc video',
         ]);
         $paths = [];
         try {
@@ -99,7 +129,7 @@ class InventoryDesk extends Component
             $this->showChangeRequest = false;
             $this->changeMessage = 'Đã gửi đề xuất chỉnh sửa. Sản phẩm chỉ cập nhật sau khi Admin duyệt.';
             $this->reset(['changeMedia', 'changeReason']);
-        } catch (AuthorizationException $exception) { abort(403, $exception->getMessage()); }
+        } catch (AuthorizationException $exception) { $this->changeError = $exception->getMessage(); }
         catch (ValidationException $exception) {
             foreach ($paths as $path) Storage::disk('local')->delete($path);
             foreach ($exception->errors() as $field => $messages) $this->addError(str_starts_with($field, 'changeForm.') ? $field : $field, $messages[0]);
@@ -139,13 +169,14 @@ class InventoryDesk extends Component
             ? collect($selectedListing->images ?? [])->map(fn ($path) => $this->imageUrl($path))->filter()->values()
             : collect();
         $selectedListing?->setAttribute('nova_approved_price', $selectedListing->novaValuations->first() ? (float) $selectedListing->novaValuations->first()->amount : null);
+        $canProposeChange = $selectedListing ? $this->canProposeChanges($selectedListing) : false;
 
         $provinces = $this->inventoryQuery()->whereNotNull('province_name')->distinct()->orderBy('province_name')->pluck('province_name');
         $pendingChanges = auth()->user()->hasNovaRole(['admin'])
             ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
             : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 
@@ -153,7 +184,7 @@ class InventoryDesk extends Component
     {
         return RealEstateListing::query()
             ->novaInventory()
-            ->with(['novaWorkflow:id,listing_id,construction_area,usable_area,land_type'])
+            ->with(['novaWorkflow:id,listing_id,construction_area,usable_area,land_type,source_user_id,entered_by_user_id,owner_user_id,legal_status'])
             ->with(['novaValuations' => fn ($query) => $query
                 ->where('valuation_type', 'approved_final')
                 ->where('status', 'approved')
@@ -212,5 +243,24 @@ class InventoryDesk extends Component
         abort_unless(auth()->user()?->hasNovaRole([
             'admin', 'team_lead_ctv', 'ctv', 'team_lead_expert', 'expert', 'consultant',
         ]) && auth()->user()->hasVerifiedNovaSession(), 403);
+    }
+
+    private function canProposeChanges(RealEstateListing $listing): bool
+    {
+        $actor = auth()->user();
+        if (! $actor || ! $actor->hasVerifiedNovaSession() || ! $actor->hasNovaRole(['team_lead_ctv', 'ctv', 'team_lead_expert', 'expert', 'consultant'])) return false;
+        $workflow = $listing->novaWorkflow;
+        if (! $workflow) return false;
+        $allowedIds = [(int) $actor->id];
+        if ($actor->hasNovaRole(['team_lead_ctv', 'team_lead_expert'])) {
+            $allowedIds = array_merge($allowedIds, NovaStaffRelationship::query()
+                ->where('manager_user_id', $actor->id)
+                ->where('branch', $actor->hasNovaRole(['team_lead_ctv']) ? 'ctv' : 'expert')
+                ->where('status', 'active')->whereNull('effective_until')
+                ->pluck('staff_user_id')->map(fn ($id) => (int) $id)->all());
+        }
+        return (bool) array_intersect($allowedIds, array_filter([
+            (int) $workflow->source_user_id, (int) $workflow->entered_by_user_id, (int) $workflow->owner_user_id,
+        ]));
     }
 }
