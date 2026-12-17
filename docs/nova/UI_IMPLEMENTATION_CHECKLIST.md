@@ -80,3 +80,8 @@ See `/nova/transactions`. The Admin-only screen reads legacy sale records linked
 Local screen data: `NovaCrmDemoSeeder` provides synthetic customer/need/appointment and task examples on a loopback development database only. It includes no real customer data.
 
 Mobile usability update: CRM and task controls now use 44px minimum touch targets on narrow screens and 16px form text to avoid small tap targets and browser focus zoom. This follows the written mobile-first guidance; visual comparison with original screen images is still pending where those images are unavailable.
+
+
+### Menu và mật độ giao diện CRM
+
+Menu desktop được gom theo Tổng quan, Bất động sản, CRM & khách hàng, Công việc, Quản trị & báo cáo; nhóm của trang hiện tại tự mở. Khi thu gọn, các lối tắt biểu tượng vẫn truy cập được. Trên mobile, thanh điều hướng nhanh có mục Tất cả mở bảng chức năng theo nhóm; đăng xuất nằm trong bảng này. CRM bỏ banner giới thiệu lặp với tiêu đề trang, rút gọn khoảng đệm và giữ thao tác/dữ liệu chính ở phần đầu. Ảnh mockup CRM riêng chưa có trong workspace, nên bố cục bám mô tả A5 và quy tắc sidebar/mobile của tài liệu tổng hợp.

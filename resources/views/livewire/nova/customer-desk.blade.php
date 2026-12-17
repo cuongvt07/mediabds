@@ -1,11 +1,9 @@
-<div class="nova-mobile-usable mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4">
     @if($successMessage)<div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]">{{ $successMessage }}</div>@endif
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><p class="text-sm font-medium text-[#C9A227]">CRM • Nhu cầu khách hàng</p><h2 class="mt-1 text-xl font-semibold text-[#0f3d2e]">Khách hàng và ghép nhu cầu với kho NOVA</h2><p class="mt-2 max-w-3xl text-sm text-slate-600">Thông tin khách dùng hồ sơ customers hiện có. Ghép chỉ đọc sản phẩm đã được duyệt vào kho; mọi kết quả cần nhân viên xác nhận trước khi giới thiệu.</p></div>
-            <div class="flex shrink-0 flex-wrap gap-2"><a href="{{ route('nova.matches') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f3d2e] px-4 py-3 text-sm font-semibold text-[#0f3d2e] hover:bg-emerald-50">Mở ghép khách</a><button wire:click="openForm" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-900">+ Thêm nhu cầu khách</button></div>
-        </div>
-    </section>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <a href="{{ route('nova.matches') }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#0f3d2e] px-3 text-[12px] font-semibold text-[#0f3d2e] hover:bg-emerald-50">Ghép khách với kho</a>
+        <button wire:click="openForm" class="min-h-10 rounded-lg bg-[#0f3d2e] px-3 text-[12px] font-semibold text-white hover:bg-emerald-900">+ Thêm nhu cầu</button>
+    </div>
 
     @if($showForm)
         <section class="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-6">

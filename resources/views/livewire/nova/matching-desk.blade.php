@@ -1,12 +1,9 @@
-<div class="nova-mobile-usable mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4">
     @if($successMessage)<div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]">{{ $successMessage }}</div>@endif
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><p class="text-sm font-medium text-[#C9A227]">CRM · Ghép nhu cầu với kho hàng</p><h2 class="mt-1 text-xl font-semibold text-[#0f3d2e]">Gợi ý bất động sản phù hợp</h2><p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">So khớp tiêu chí đã ghi nhận với sản phẩm đã được duyệt vào kho và có giá cuối được phê duyệt. Nhân viên xem xét từng tiêu chí và xác nhận trước khi giới thiệu.</p></div>
-            <a href="{{ route('nova.customers') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#0f3d2e] px-4 py-2 text-sm font-semibold text-[#0f3d2e] hover:bg-emerald-50">Quản lý khách hàng</a>
-        </div>
-    </section>
+    <div class="flex justify-end">
+        <a href="{{ route('nova.customers') }}" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#0f3d2e] px-3 text-[12px] font-semibold text-[#0f3d2e] hover:bg-emerald-50">Quản lý khách hàng</a>
+    </div>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="grid gap-3 sm:grid-cols-[1fr_auto]">

@@ -258,3 +258,11 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - The shared NOVA layout applies 12 px data text, clearer input borders/focus states, and visible table row separators. Desktop navigation can collapse to an icon rail and persists the user's choice in browser storage.
 - `/nova/valuations` separates the reference register and valuation queue into tabs, keeping each data area within its own view. Other dense screens should be reviewed against this preference as their modules are continued.
 - No schema change was needed. Desktop/mobile visual acceptance remains pending.
+
+
+## Navigation and CRM density slice (2026-12-17)
+
+- Desktop navigation is grouped by overview, property, CRM, work, and administration; the current route opens its group. Collapsed mode retains icon shortcuts for every permitted destination.
+- Mobile keeps five quick destinations and adds a grouped All Functions sheet for all permitted routes, including logout.
+- Removed the repeated CRM introduction cards and implementation-only copy; compacted shared header and page spacing to keep customer actions and records higher in the viewport.
+- No schema or migration change. CRM mockup image was not found in the workspace; the layout follows section A5 and the documented fixed-sidebar/mobile behavior. Local browser and role acceptance remain pending.
