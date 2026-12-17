@@ -309,3 +309,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - `/nova/audit` now renders Vietnamese labels for recorded authentication, staff, intake, valuation, price-reference, CRM, task, marketing and inventory events. Unknown event codes continue to display their stored value.
 - Filtering still uses the original event codes, and the audit details remain read-only. No schema change was needed; Admin browser acceptance remains pending.
+
+## Desktop brand and home-screen parity (2026-12-17)
+
+- The desktop content header now carries the same NOVA city-banner artwork used by mobile headers while keeping its existing compact height and page title/notification controls.
+- The desktop dashboard now follows the mobile visual direction with the supplied city banner, house artwork, NOVA brand mark, welcome panel, and a compact role-aware quick-access grid. The previous long catalog of explanatory cards was removed; other destinations remain in the role-filtered navigation.
+- No schema change was needed. PHP 8.2 Blade view caching and Vite production build pass; desktop/browser role acceptance remains pending.
