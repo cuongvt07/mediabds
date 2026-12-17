@@ -60,6 +60,7 @@ class CustomerDesk extends Component
     {
         abort_unless(in_array($tab, ['needs', 'matches', 'care'], true), 422);
         $this->activeTab = $tab;
+        $this->successMessage = '';
     }
 
     public function openForm(): void { $this->activeTab = 'needs'; $this->resetValidation(); $this->form = array_fill_keys(array_keys($this->form), ''); $this->form['transaction_type'] = 'sale'; $this->showForm = true; }
