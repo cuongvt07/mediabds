@@ -69,6 +69,8 @@ class Login extends Component
         $user = \App\Models\User::where('phone', $this->phone)->first();
 
         if ($user) {
+            // A phone-only site login is never proof of Nova credentials.
+            session()->forget(['nova.auth_verified', 'nova.auth_verified_at']);
             Auth::login($user, $this->remember);
             session()->regenerate();
             return redirect()->intended(route('listings'));
@@ -99,6 +101,8 @@ class Login extends Component
         }
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($inviterId, $inviterCode) {
+            // Do not carry Nova verification across an account switch.
+            session()->forget(['nova.auth_verified', 'nova.auth_verified_at']);
             $user = \App\Models\User::create([
                 'name' => $this->registerName,
                 'phone' => $this->registerPhone,

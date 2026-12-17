@@ -1,0 +1,29 @@
+{
+  "name": "NOVA Living",
+  "short_name": "NOVA",
+  "description": "KIẾN TẠO CUỘC SỐNG THỊNH VƯỢNG",
+  "start_url": "/nova",
+  "scope": "/nova",
+  "display": "standalone",
+  "background_color": "#f5f8f6",
+  "theme_color": "#0f3d2e",
+  "icons": [
+    {
+      "src": "/nova/thuong_hieu_ui/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/nova/thuong_hieu_ui/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/nova/thuong_hieu_ui/logo-nova-avatar-tron.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

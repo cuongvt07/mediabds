@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectTo(guests: '/landing/ctv');
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'nova.staff' => \App\Http\Middleware\EnsureNovaStaffAccess::class,
             'extension.device' => \App\Http\Middleware\AuthenticateExtensionDevice::class,
         ]);
     })

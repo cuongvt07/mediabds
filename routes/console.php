@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 // kép... 00:00 mỗi ngày"). LƯU Ý: cần cron server gọi `php artisan schedule:run`
 // mỗi phút thì lịch này mới thực sự chạy — kiểm tra crontab trên server.
 Schedule::command('vault:accrue-interest')->dailyAt('00:00')->onOneServer();
+
+// NOVA: create an idempotent in-app notification once a task reminder is due.
+Schedule::command('nova:dispatch-reminders')->everyMinute();

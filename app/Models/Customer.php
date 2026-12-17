@@ -92,6 +92,11 @@ class Customer extends Model
         return $this->hasMany(CustomerWork::class)->orderByDesc('work_date');
     }
 
+    public function novaNeeds(): HasMany
+    {
+        return $this->hasMany(\App\Models\NovaCustomerNeed::class)->latest();
+    }
+
     /**
      * Generate unique customer code
      */

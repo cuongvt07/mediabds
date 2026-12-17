@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\User;
 
@@ -26,9 +27,29 @@ class RealEstateListing extends Model
         'expires_at' => 'datetime',
     ];
 
+    /** Scope the shared legacy listings table to products admitted into the NOVA inventory. */
+    public function scopeNovaInventory(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('novaWorkflow', fn (Builder $workflow) => $workflow->where('status', 'approved'))
+            ->whereHas('novaValuations', fn (Builder $valuation) => $valuation
+                ->where('valuation_type', 'approved_final')
+                ->where('status', 'approved'));
+    }
+
     public function sale(): HasOne
     {
         return $this->hasOne(RealEstateListingSale::class, 'listing_id');
+    }
+
+    public function novaWorkflow(): HasOne
+    {
+        return $this->hasOne(NovaListingWorkflow::class, 'listing_id');
+    }
+
+    public function novaValuations(): HasMany
+    {
+        return $this->hasMany(NovaValuation::class, 'listing_id')->latest();
     }
 
     public function user(): BelongsTo

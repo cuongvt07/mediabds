@@ -139,6 +139,51 @@ class User extends Authenticatable
         return $this->hasOne(UserInvite::class, 'invited_user_id');
     }
 
+    public function novaStaffProfile(): HasOne
+    {
+        return $this->hasOne(NovaStaffProfile::class);
+    }
+
+    public function novaNotifications(): HasMany
+    {
+        return $this->hasMany(NovaNotification::class, 'recipient_user_id');
+    }
+
+    public function hasActiveNovaProfile(): bool
+    {
+        return $this->novaStaffProfile?->status === 'active';
+    }
+
+    public function hasNovaRole(array $roles): bool
+    {
+        return $this->hasActiveNovaProfile()
+            && in_array($this->novaStaffProfile->nova_role, $roles, true);
+    }
+
+    public function hasVerifiedNovaSession(): bool
+    {
+        $request = request();
+        $verifiedAt = $request->hasSession()
+            ? $request->session()->get('nova.auth_verified_at')
+            : null;
+
+        return $request->hasSession()
+            && $request->session()->get('nova.auth_verified') === true
+            && is_numeric($verifiedAt)
+            && (int) $verifiedAt <= now()->timestamp
+            && now()->timestamp - (int) $verifiedAt <= 8 * 60 * 60;
+    }
+
+    public function novaManagedRelationships(): HasMany
+    {
+        return $this->hasMany(NovaStaffRelationship::class, 'manager_user_id');
+    }
+
+    public function novaManagementAssignments(): HasMany
+    {
+        return $this->hasMany(NovaStaffRelationship::class, 'staff_user_id');
+    }
+
     /**
      * The attributes that are mass assignable.
      *

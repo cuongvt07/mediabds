@@ -11,6 +11,60 @@ use App\Livewire\Auth\Login;
 use App\Livewire\RealEstateListing;
 
 Route::get('/login', Login::class)->name('login');
+Route::get('/nova/login', \App\Livewire\Nova\Auth\Login::class)->name('nova.login');
+Route::post('/nova/logout', function () {
+    Auth::logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+
+    return redirect()->route('nova.login');
+})->name('nova.logout');
+Route::get('/nova', \App\Livewire\Nova\Home::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.home');
+Route::get('/nova/staff', \App\Livewire\Nova\StaffManagement::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
+    ->name('nova.staff');
+Route::get('/nova/staff/create', \App\Livewire\Nova\StaffCreate::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
+    ->name('nova.staff.create');
+Route::get('/nova/listings', \App\Livewire\Nova\ListingIntake::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.listings');
+Route::get('/nova/inventory', \App\Livewire\Nova\InventoryDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.inventory');
+Route::get('/nova/valuations', \App\Livewire\Nova\ValuationDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.valuations');
+Route::get('/nova/customers', \App\Livewire\Nova\CustomerDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.customers');
+Route::get('/nova/matches', \App\Livewire\Nova\MatchingDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.matches');
+Route::get('/nova/marketing', \App\Livewire\Nova\MarketingDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.marketing');
+Route::get('/nova/reports', \App\Livewire\Nova\OperationsReport::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.reports');
+Route::get('/nova/audit', \App\Livewire\Nova\AuditDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
+    ->name('nova.audit');
+Route::get('/nova/transactions', \App\Livewire\Nova\TransactionDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
+    ->name('nova.transactions');
+Route::get('/nova/reminders', \App\Livewire\Nova\ReminderDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.reminders');
+Route::get('/nova/notifications', \App\Livewire\Nova\NotificationDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.notifications');
+Route::get('/nova/tasks', \App\Livewire\Nova\TaskDesk::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.tasks');
+
 Route::post('/logout', function () {
     Auth::logout();
     session()->invalidate();

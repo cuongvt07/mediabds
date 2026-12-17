@@ -1,0 +1,440 @@
+<?php
+
+namespace App\Livewire\Nova;
+
+use App\Models\NovaListingWorkflow;
+use App\Models\NovaStaffProfile;
+use App\Models\NovaStaffRelationship;
+use App\Models\RealEstateListing;
+use App\Models\User;
+use App\Services\NovaListingWorkflowService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+class ListingIntake extends Component
+{
+    use WithFileUploads;
+
+    public bool $showForm = false;
+    public string $search = '';
+    public array $media = [];
+    public array $duplicateCandidates = [];
+    public array $duplicateOptions = [];
+    public bool $duplicatesConfirmed = false;
+    public bool $duplicatesChecked = false;
+    public string $decisionReason = '';
+    public ?int $duplicateOf = null;
+    public ?int $activeWorkflowId = null;
+    public ?int $editingWorkflowId = null;
+    public string $actionError = '';
+    public string $successMessage = '';
+
+    public array $form = [
+        'title' => '', 'transaction_type' => 'Cần bán', 'property_type' => 'Nhà phố',
+        'province_name' => '', 'district_name' => '', 'ward_name' => '', 'precise_address' => '',
+        'land_type' => '', 'land_area' => '', 'front_width' => '', 'road_width' => '',
+        'construction_area' => '', 'usable_area' => '', 'floors' => '', 'bedrooms' => '',
+        'toilets' => '', 'asking_price' => '', 'price_unit' => 'Tỷ', 'legal_status' => '',
+        'legal_notes' => '', 'owner_name' => '', 'owner_phone' => '', 'description' => '',
+        'video_link' => '', 'source_user_id' => null, 'owner_user_id' => null,
+    ];
+
+    public function mount(): void
+    {
+        $this->authorizeIntake();
+        $this->form['source_user_id'] = auth()->id();
+        $this->form['owner_user_id'] = auth()->id();
+    }
+
+    public function render()
+    {
+        $this->authorizeIntake();
+
+        $query = $this->scopedWorkflows();
+        if (trim($this->search) !== '') {
+            $term = trim($this->search);
+            $query->whereHas('listing', fn ($listing) => $listing
+                ->where('title', 'like', "%{$term}%")
+                ->orWhere('code', 'like', "%{$term}%"));
+        }
+
+        $baseQuery = clone $query;
+        $workflows = $query->with(['listing', 'sourceUser', 'enteredBy', 'owner', 'duplicateOf', 'valuations'])->latest('submitted_at')->paginate(12);
+        $editableWorkflowIds = $workflows->getCollection()->filter(fn (NovaListingWorkflow $workflow) => $this->canEditWorkflow($workflow))->pluck('id')->all();
+        $allowedUsers = User::query()->whereIn('id', $this->allowedUserIds())->orderBy('name')->get(['id', 'name']);
+
+        return view('livewire.nova.listing-intake', [
+            'workflows' => $workflows,
+            'editableWorkflowIds' => $editableWorkflowIds,
+            'allowedUsers' => $allowedUsers,
+            'totalInScope' => $baseQuery->count(),
+            'initialReviewCount' => (clone $baseQuery)->whereIn('status', ['new_submitted', 'duplicate_check'])->count(),
+            'verificationCount' => (clone $baseQuery)->whereIn('status', ['pending_verification', 'pending_approval'])->count(),
+            'statusLabels' => [
+                'new_submitted' => 'Mới gửi', 'duplicate_check' => 'Kiểm tra trùng',
+                'pending_verification' => 'Chờ xác minh', 'needs_information' => 'Cần bổ sung',
+                'pending_approval' => 'Chờ duyệt sản phẩm', 'approved' => 'Đã duyệt vào kho',
+                'rejected' => 'Từ chối', 'duplicate' => 'Đã xác định trùng',
+            ],
+        ])->layout('components.layouts.nova', ['title' => 'Nguồn hàng']);
+    }
+
+    public function openForm(): void
+    {
+        $this->authorizeIntake();
+        $this->resetValidation();
+        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId']);
+        $this->showForm = true;
+    }
+
+    public function editRequestedInformation(int $workflowId): void
+    {
+        $this->authorizeIntake();
+        $workflow = $this->scopedWorkflows()->with('listing')->findOrFail($workflowId);
+        abort_unless($workflow->status === 'needs_information', 409);
+        abort_unless($this->canEditWorkflow($workflow), 403);
+
+        $listing = $workflow->listing;
+        $this->form = [
+            'title' => $listing->title,
+            'transaction_type' => $listing->type,
+            'property_type' => $listing->property_type,
+            'province_name' => $listing->province_name,
+            'district_name' => $listing->district_name,
+            'ward_name' => $listing->ward_name,
+            'precise_address' => $workflow->precise_address,
+            'land_type' => $workflow->land_type ?? '',
+            'land_area' => $listing->area,
+            'front_width' => $listing->front_width,
+            'road_width' => $listing->road_width,
+            'construction_area' => $workflow->construction_area,
+            'usable_area' => $workflow->usable_area,
+            'floors' => $listing->floors,
+            'bedrooms' => $listing->bedrooms,
+            'toilets' => $listing->toilets,
+            'asking_price' => $listing->price,
+            'price_unit' => $listing->price_unit,
+            'legal_status' => $workflow->legal_status,
+            'legal_notes' => $workflow->legal_notes ?? '',
+            'owner_name' => $workflow->owner_name,
+            'owner_phone' => $workflow->owner_phone,
+            'description' => $listing->description ?? '',
+            'video_link' => $listing->youtube_link ?? '',
+            'source_user_id' => $workflow->source_user_id,
+            'owner_user_id' => $workflow->owner_user_id,
+            'supplement_note' => '',
+        ];
+        $this->editingWorkflowId = $workflow->id;
+        $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'actionError']);
+        $this->resetValidation();
+        $this->showForm = true;
+    }
+
+    public function updatedForm(): void
+    {
+        $this->duplicateCandidates = [];
+        $this->duplicatesChecked = false;
+        $this->duplicatesConfirmed = false;
+    }
+
+    public function beginDuplicateDecision(int $workflowId): void
+    {
+        $this->authorizeIntake();
+        $workflow = $this->scopedWorkflows()->with('listing')->findOrFail($workflowId);
+        $listing = $workflow->listing;
+        $this->duplicateOptions = RealEstateListing::query()
+            ->where('id', '<>', $listing->id)
+            ->where(function ($query) use ($listing) {
+                if ($listing->ward_name) {
+                    $query->where('ward_name', $listing->ward_name)
+                        ->orWhere('district_name', $listing->district_name);
+                } elseif ($listing->district_name) {
+                    $query->where('district_name', $listing->district_name);
+                } else {
+                    $query->where('province_name', $listing->province_name);
+                }
+            })
+            ->orderByRaw('ABS(COALESCE(area, 0) - ?) ASC', [(float) $listing->area])
+            ->limit(30)
+            ->get(['id', 'code', 'title', 'area', 'ward_name', 'district_name'])
+            ->map(fn (RealEstateListing $candidate) => [
+                'id' => $candidate->id,
+                'code' => $candidate->code ?: 'SP-' . $candidate->id,
+                'title' => $candidate->title,
+                'area' => $candidate->area,
+                'location' => implode(', ', array_filter([$candidate->ward_name, $candidate->district_name])),
+            ])->all();
+        $this->resetValidation();
+        $this->actionError = '';
+        $this->activeWorkflowId = $workflowId;
+        $this->duplicateOf = null;
+        $this->decisionReason = '';
+    }
+
+    public function screenDuplicates(): void
+    {
+        $this->authorizeIntake();
+        $this->validate([
+            'form.province_name' => ['required', 'string', 'max:100'],
+            'form.district_name' => ['required', 'string', 'max:100'],
+            'form.ward_name' => ['required', 'string', 'max:100'],
+            'form.land_area' => ['required', 'numeric', 'min:1', 'max:1000000'],
+        ]);
+
+        $area = (float) $this->form['land_area'];
+        $minimum = max(0, $area * 0.95);
+        $maximum = $area * 1.05;
+
+        $this->duplicateCandidates = RealEstateListing::query()
+            ->with('novaWorkflow:id,listing_id,source_user_id,submitted_at')
+            ->where('is_sold', false)
+            ->where('area', '>=', $minimum)
+            ->where('area', '<=', $maximum)
+            ->where(function ($query) {
+                $query->where('ward_name', $this->form['ward_name'])
+                    ->orWhere('district_name', $this->form['district_name']);
+            })
+            ->orderByRaw('ABS(area - ?) ASC', [$area])
+            ->limit(8)
+            ->get(['id', 'code', 'title', 'property_type', 'area', 'ward_name', 'district_name', 'status'])
+            ->map(fn (RealEstateListing $listing) => [
+                'id' => $listing->id,
+                'code' => $listing->code ?: 'SP-' . $listing->id,
+                'title' => $listing->title,
+                'property_type' => $listing->property_type,
+                'area' => $listing->area,
+                'ward_name' => $listing->ward_name,
+                'district_name' => $listing->district_name,
+            ])->all();
+
+        $this->duplicatesChecked = true;
+        $this->duplicatesConfirmed = false;
+    }
+
+    public function submit(NovaListingWorkflowService $service): void
+    {
+        $this->authorizeIntake();
+        $this->validate([
+            'form.title' => ['required', 'string', 'min:8', 'max:255'],
+            'form.transaction_type' => ['required', 'in:Cần bán,Cho thuê'],
+            'form.property_type' => ['required', 'in:Đất nền,Nhà phố,Căn hộ,Biệt thự,Mặt bằng'],
+            'form.province_name' => ['required', 'string', 'max:100'],
+            'form.district_name' => ['required', 'string', 'max:100'],
+            'form.ward_name' => ['required', 'string', 'max:100'],
+            'form.precise_address' => ['required', 'string', 'max:255'],
+            'form.land_area' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'form.front_width' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'form.road_width' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'form.construction_area' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'form.usable_area' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'form.floors' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'form.bedrooms' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'form.toilets' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'form.asking_price' => ['required', 'numeric', 'min:1', 'max:1000000000'],
+            'form.price_unit' => ['required', 'in:Tỷ,Triệu,VND'],
+            'form.land_type' => ['nullable', 'string', 'max:80'],
+            'form.legal_status' => ['required', 'in:Đã có sổ,Đang hoàn thiện,Chưa rõ,Khác'],
+            'form.legal_notes' => ['nullable', 'string', 'max:2000'],
+            'form.owner_name' => ['required', 'string', 'max:255'],
+            'form.owner_phone' => ['required', 'string', 'max:32'],
+            'form.description' => ['nullable', 'string', 'max:10000'],
+            'form.video_link' => ['nullable', 'url', 'max:2048'],
+            'form.supplement_note' => [$this->editingWorkflowId ? 'required' : 'nullable', 'string', 'min:5', 'max:1000'],
+            'form.source_user_id' => ['required', 'integer', 'exists:users,id'],
+            'form.owner_user_id' => ['required', 'integer', 'exists:users,id'],
+            'media' => ['array', 'max:10'],
+            'media.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,mp4', 'max:20480'],
+        ]);
+
+        if (! $this->duplicatesChecked) {
+            $this->screenDuplicates();
+        }
+
+        if ($this->duplicateCandidates !== [] && ! $this->duplicatesConfirmed) {
+            $this->addError('duplicatesConfirmed', 'Hãy kiểm tra danh sách gần giống và xác nhận trước khi gửi nguồn.');
+            return;
+        }
+
+        $mediaPaths = [];
+        try {
+            foreach ($this->media as $file) {
+                $mediaPaths[] = $file->store('nova/intakes/' . now()->format('Y/m'), 'local');
+            }
+
+            $workflow = $this->editingWorkflowId
+                ? $service->updateIntake(auth()->user(), $this->editingWorkflowId, $this->form, $mediaPaths)
+                : $service->createIntake(auth()->user(), $this->form, $mediaPaths);
+            $this->showForm = false;
+            $this->successMessage = ($this->editingWorkflowId ? 'Đã bổ sung hồ sơ ' : 'Đã gửi nguồn hàng ')
+                . ($workflow->listing?->code ?? '') . '. Hồ sơ đang ở trạng thái Mới gửi.';
+            $this->resetForm();
+        } catch (\Throwable $exception) {
+            foreach ($mediaPaths as $path) {
+                Storage::disk('local')->delete($path);
+            }
+
+            if ($exception instanceof ValidationException) {
+                throw $exception;
+            }
+            if ($exception instanceof AuthorizationException) {
+                abort(403, $exception->getMessage());
+            }
+
+            report($exception);
+            $this->actionError = 'Chưa thể lưu nguồn hàng. Dữ liệu vẫn được giữ trên biểu mẫu để bạn thử lại.';
+        }
+    }
+
+    public function startDuplicateCheck(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->runAction(fn () => $service->startDuplicateCheck(auth()->user(), $workflowId), 'Đã mở bước kiểm tra trùng.');
+    }
+
+    public function requestVerification(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->runAction(fn () => $service->requestVerification(auth()->user(), $workflowId), 'Đã chuyển hồ sơ sang chờ xác minh.');
+    }
+
+    public function requestInformation(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->validate(['decisionReason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $this->runAction(fn () => $service->requestInformation(auth()->user(), $workflowId, trim($this->decisionReason)), 'Đã yêu cầu bổ sung thông tin.');
+    }
+
+    public function markDuplicate(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->validate([
+            'duplicateOf' => ['required', 'integer', 'exists:real_estate_listings,id'],
+            'decisionReason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+        $this->runAction(fn () => $service->markDuplicate(auth()->user(), $workflowId, (int) $this->duplicateOf, trim($this->decisionReason)), 'Đã ghi nhận nguồn trùng.');
+    }
+
+    public function verify(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->validate(['decisionReason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $this->runAction(fn () => $service->verify(auth()->user(), $workflowId, trim($this->decisionReason)), 'Đã xác minh. Hồ sơ chuyển sang chờ duyệt sản phẩm và định giá.');
+    }
+
+    public function approveProduct(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->validate(['decisionReason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $this->runAction(fn () => $service->approve(auth()->user(), $workflowId, trim($this->decisionReason)), 'Đã duyệt sản phẩm vào kho NOVA. Hồ sơ vẫn giữ trạng thái riêng với trang web công khai.');
+    }
+
+    public function reject(int $workflowId, NovaListingWorkflowService $service): void
+    {
+        $this->validate(['decisionReason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $this->runAction(fn () => $service->reject(auth()->user(), $workflowId, trim($this->decisionReason)), 'Đã từ chối hồ sơ và lưu lý do.');
+    }
+
+    public function beginDecision(int $workflowId, ?int $duplicateOf = null): void
+    {
+        $this->authorizeIntake();
+        $this->resetValidation();
+        $this->actionError = '';
+        $this->duplicateOptions = [];
+        $this->activeWorkflowId = $workflowId;
+        $this->duplicateOf = $duplicateOf;
+        $this->decisionReason = '';
+    }
+
+    public function cancelDecision(): void
+    {
+        $this->resetValidation();
+        $this->reset(['activeWorkflowId', 'duplicateOf', 'decisionReason', 'duplicateOptions']);
+    }
+
+    private function runAction(callable $action, string $message): void
+    {
+        $this->authorizeIntake();
+        $this->actionError = '';
+        try {
+            $action();
+            $this->successMessage = $message;
+            $this->cancelDecision();
+        } catch (AuthorizationException $exception) {
+            abort(403, $exception->getMessage());
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+        }
+    }
+
+    private function scopedWorkflows()
+    {
+        $user = auth()->user();
+        $query = NovaListingWorkflow::query();
+        if ($user->hasNovaRole(['admin'])) {
+            return $query;
+        }
+
+        $ids = $this->allowedUserIds();
+        return $query->where(function ($scope) use ($ids) {
+            $scope->whereIn('source_user_id', $ids)
+                ->orWhereIn('entered_by_user_id', $ids)
+                ->orWhereIn('owner_user_id', $ids);
+        });
+    }
+
+    private function canEditWorkflow(NovaListingWorkflow $workflow): bool
+    {
+        $actor = auth()->user();
+        if ((int) $workflow->entered_by_user_id === (int) $actor->id || $actor->hasNovaRole(['admin'])) {
+            return true;
+        }
+
+        return $actor->hasNovaRole(['team_lead_ctv', 'team_lead_expert'])
+            && NovaStaffRelationship::query()
+                ->where('manager_user_id', $actor->id)
+                ->where('staff_user_id', $workflow->entered_by_user_id)
+                ->where('branch', $actor->hasNovaRole(['team_lead_ctv']) ? 'ctv' : 'expert')
+                ->where('status', 'active')
+                ->whereNull('effective_until')
+                ->exists();
+    }
+
+    private function allowedUserIds(): array
+    {
+        $actor = auth()->user();
+        $profile = $actor->novaStaffProfile;
+        $ids = [(int) $actor->id];
+
+        if (in_array($profile?->nova_role, ['team_lead_ctv', 'team_lead_expert'], true)) {
+            $ids = array_merge($ids, NovaStaffRelationship::query()
+                ->where('manager_user_id', $actor->id)
+                ->where('branch', $profile->nova_role === 'team_lead_ctv' ? 'ctv' : 'expert')
+                ->where('status', 'active')
+                ->whereNull('effective_until')
+                ->pluck('staff_user_id')->map(fn ($id) => (int) $id)->all());
+        } elseif ($profile?->nova_role === 'admin') {
+            $ids = NovaStaffProfile::query()->whereIn('status', ['active', 'training'])->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    private function authorizeIntake(): void
+    {
+        abort_unless(auth()->user()?->hasNovaRole(['ctv', 'team_lead_ctv', 'expert', 'team_lead_expert', 'admin']), 403);
+        abort_unless(auth()->user()?->hasVerifiedNovaSession(), 403);
+    }
+
+    private function resetForm(): void
+    {
+        $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'editingWorkflowId']);
+        $this->form = [
+            'title' => '', 'transaction_type' => 'Cần bán', 'property_type' => 'Nhà phố',
+            'province_name' => '', 'district_name' => '', 'ward_name' => '', 'precise_address' => '',
+            'land_type' => '', 'land_area' => '', 'front_width' => '', 'road_width' => '',
+            'construction_area' => '', 'usable_area' => '', 'floors' => '', 'bedrooms' => '',
+            'toilets' => '', 'asking_price' => '', 'price_unit' => 'Tỷ', 'legal_status' => '',
+            'legal_notes' => '', 'owner_name' => '', 'owner_phone' => '', 'description' => '',
+            'video_link' => '', 'source_user_id' => auth()->id(), 'owner_user_id' => auth()->id(), 'supplement_note' => '',
+        ];
+    }
+}

@@ -1,0 +1,254 @@
+# NOVA Living implementation roadmap
+
+Implement one phase at a time. A phase is complete when its data, server-side rules, screens, and acceptance checks agree with the design source. Keep the design and image references as the UI/behavior authority.
+
+## Progress snapshot
+
+### Role coverage snapshot (2026-12-15)
+
+This is the implemented route and data-scope coverage; it does not mark a role as accepted until its access has been exercised in the local browser.
+
+| NOVA role | Staff | Intake | Valuation | Kho BĐS | CRM / matching | Tasks / appointments | Current scope |
+|---|---|---|---|---|---|---|---|
+| Admin | Yes | Yes | Yes | Yes | Yes | Yes | System-wide; final inventory admission remains Admin-only |
+| TP CTV | No | Yes | No | Yes | Yes | Yes | Self and direct active CTV reports; intake review within branch |
+| CTV | No | Yes | No | Yes | Yes | Yes | Own submitted products, assigned customers, own tasks |
+| TP CG | No | Yes | Yes | Yes | Yes | Yes | Self and direct active expert reports; valuation review within branch |
+| CG / Expert | No | Yes | Yes | Yes | Yes | Yes | Own submitted products, assigned customers, own tasks |
+| Nhân viên tư vấn | No | No | No | Yes | Yes | Yes | Assigned customers and tasks; no intake or valuation |
+
+**Still open:** browser acceptance with one account per role, role-specific desktop/mobile screenshots, field-level privacy checks for owner phone/exact address/legal files, and branch boundary checks on CRM/tasks/intake/valuation. Task filtering for TP CTV now reads the NOVA role correctly. Intake staff selection, workflow scope, edit rights, and service mutations now filter direct reports by the lead's own CTV or expert branch. Direct Livewire entry points for duplicate screening and decision modals now re-check intake authorization. These code changes still need role-account acceptance before this phase can close.
+
+- **Preparation — complete:** dedicated branch, project documentation hub, Nova skill, and initial legacy database mapping are in place.
+- **Database foundation — applied to confirmed local dev DB:** the additive foundation migration is applied to MySQL `laravel` on `127.0.0.1`; the existing users, listings, and customers tables were empty before the migration. No existing business rows were changed.
+- **Authentication and permissions — code slice implemented; runtime acceptance pending:** separate employee-code + password sign-in, five-attempt rate limit, active-profile check, success audit event, eight-hour verified Nova session, and server-side route gates. A CLI bootstrap command is available for the first Admin, and an Admin-only four-step staff creation flow is implemented. The additive schema is applied to local development; account flows have not been validated.
+- **Staff and organization trees — implemented; visual and role acceptance pending:** admin-only screens provide the management tree, fixed recruitment tree, staff list, four-step creation, manager transfer history, and status changes. Nine clearly labeled synthetic staff profiles and four management-history rows are seeded locally to populate both branches and training/suspended states. The local Admin browser view has been opened; comparison against the original organization mockup remains pending because the image is not in this workspace.
+- **Property intake and product admission — core flow implemented:** the `/nova/listings` screen creates one pending legacy listing plus a protected Nova workflow, records the asking price and audit events, screens likely duplicates, supports information-request/resubmission without changing the listing ID/code, verifies and rejects records, and gives Admin the final product-admission action. Two local synthetic listings were submitted; one used a supplied image saved under private storage. A third local demo record passed duplicate review, verification, independent price approval, and Admin product approval. It remains `pending` in the public legacy table; the NOVA inventory scope admits it only after workflow approval and an approved final price. Role/privacy and responsive acceptance across staff roles remain open.
+- **Inventory — initial read-only module implemented:** `/nova/inventory` lists only canonical legacy listings admitted by the approved workflow and a separately approved final valuation. Search, property/transaction/province/availability/price filters, responsive cards, property photos where public listing images exist, and a detail sheet are included. The view omits owner contact, precise address and legal notes. Role-specific acceptance with real listings and image coverage remains pending.
+- **Valuation and price references — comparison worksheet implemented; live-data acceptance pending:** `/nova/valuations` shows verified products awaiting price, preserves asking price history, captures proposals with rationale/source, prevents self-approval, scopes team leads to their expert branch, and records review actions with audit events. The reference register captures location, comparable-property features, type, observed date, provenance, optional evidence link, source party and computed price/m²; new references require separate verification. Matching verified references display by province/district/type/area and can be attached to a proposal. The comparison worksheet requires at least three different source parties, valuation date, per-sample similarity rationale, factor adjustments and reasons, 100% weights with conclusion rationale, and a 15% dispersion cap. It applies legal/transaction adjustments before economic/technical adjustments, absolute before percentage in each group, and stores each indicated price and its adjustment metrics. Synthetic/local evidence has not been represented as real market proof; acceptance with at least three independently sourced real comparables remains pending. No trained AI model is implemented.
+
+## Work order
+
+### 0. Preserve and map the existing system — complete
+
+- Inventory the Laravel app, existing authentication, listing, customer, work, and sales tables.
+- Keep `users`, `real_estate_listings`, `customers`, and existing transaction tables as the canonical legacy records where their meaning fits.
+- Record Nova-only fields and workflows in additive `nova_*` tables.
+
+**Acceptance:** the source data and legacy IDs remain intact; documentation shows which table owns each kind of data.
+
+### 1. Authentication, sessions, and authorization — code implemented, validation pending
+
+- Use the chosen initial sign-in: employee code + the existing account's individually set password. Reject the known default password `password`; do not enable OTP until an SMS provider and delivery flow are selected.
+- Keep one account per person and link the NOVA staff profile to the existing `users` account.
+- Gate all Nova routes and API actions on an active NOVA profile; deny by default.
+- Add role checks and organizational data scope on the server; revoke access for suspended or ended staff.
+- Add sign-in rate limits, session renewal/revocation, and security audit events.
+
+**Acceptance:** unauthenticated, inactive, and unauthorized accounts cannot read or mutate Nova data; active staff see only permitted functions and records. Do not route Nova through the current phone-only login.
+
+### 2. Staff and the two organization trees — implementation in progress
+
+- Build the four-step staff creation flow from the design: basic details, role, organization relationships, review/activation.
+- Match the documented staff screen: management tree, recruitment tree, and staff list; branch cards show member counts and open direct reports.
+- Store stable recruitment origin separately from dated management assignments.
+- Require Admin approval for management moves and keep effective dates and history.
+- Keep the staff code configurable until the user resolves `NS` versus `NV`.
+
+**Acceptance:** role-specific access and both trees match the design; transfer history is preserved; suspended/ended users keep their business records.
+
+### 3. Property intake, verification, and inventory
+
+- Build the shared source form for CTV and expert roles with the documented land, building, location, owner-contact, media, and legal fields.
+- Keep source provider, data-entry person, product owner, and customer owner distinct.
+- Implement duplicate screening, information-needed, verification, rejection, and approval states.
+- Keep one canonical listing ID/code on updates; import the supplied property photos as listing content.
+- Mask owner contact and exact-address fields by permission.
+
+**Acceptance:** a property cannot enter the inventory until verification, product approval, and approved final pricing have all completed.
+
+### 4. CRM and two-way customer/property matching
+
+- Extend existing `customers` and `customer_works` without duplicating customer identities.
+- Capture budget, property type, location criteria, source, owner, contact history, appointments, and lifecycle status.
+- Match customer needs to admitted inventory on request; reverse matching when inventory changes remains pending.
+- Explain matching criteria and misses; require a staff member to confirm before introducing a property.
+
+**Acceptance:** one canonical customer record is reused; suggestions never contact customers or reassign ownership. CRM fields and screens are implemented. Local migration, role-scope checks, and desktop/mobile acceptance remain pending.
+
+### 5. Valuation and AI assistance
+
+- Add verified market and government reference data with provenance and verification state.
+- Keep asking, market asking, verified transaction, government reference, AI estimate, expert proposal, and approved final prices distinct.
+- Allow expert proposals; require a different authorized reviewer to approve them.
+- Add AI extraction/estimation only as a proposal with missing/uncertain fields clearly marked.
+
+**Acceptance:** approval never overwrites the legacy asking price; every final price has evidence, reviewer, date, and audit history.
+
+### 6. Work, marketing, and assistant functions
+
+- Implement tasks, reminders, appointments, and reporting from confirmed role workflows.
+- Implement saved property selections and draft content for the documented social channels.
+- Keep “written” content in draft state until a person approves/publishes it.
+- Add assistant suggestions with reasons and a user-adjustable preference profile.
+
+**Acceptance:** no automatic customer message or social post; work and content history are attributable to a staff account.
+
+### 7. Transactions, commission, and finance
+
+- `/nova/transactions` now provides an Admin-only, read-only register over existing sales linked to admitted NOVA inventory. It displays legacy amounts and participant allocations as stored, with search and date filters.
+- Keep existing legacy sale records canonical. Do not create NOVA allocation or payout records until business rules are approved.
+- Keep commission calculation, role allocation and payouts paused until the commission role mapping and missing 1% are approved.
+
+**Acceptance:** the historical register does not recalculate or mutate amounts. No commission math or payout before the full 100% split and role mapping are confirmed.
+
+### 8. Operations and release readiness
+
+- Add management reports, notifications, backups, anomaly review, and audit review.
+- Compare each delivered screen with its Markdown/image reference at desktop and mobile sizes.
+- Verify role and branch boundaries, workflow transitions, data migration, and restore procedures in a safe environment.
+
+**Acceptance:** documented screen flows work end to end; privacy boundaries and recovery steps are verified before production release.
+
+## Immediate next implementation slice
+
+Complete role-scope plus desktop/mobile acceptance for intake, valuation, CRM, and work/reminders. Add reverse-match refresh when already admitted inventory details or approved prices change. Keep comparison estimates as human-reviewed references; a trained AI model remains future work. The organization mockup comparison remains open until its image is available.
+
+The inventory screen now exists as a read-only consumer of admitted products. Customer-property suggestions are available in the matching desk. A read-only historical transaction register is available to Admin; transaction capture, commission allocation, and payouts remain paused until the unresolved split is approved.
+
+## CRM slice added (2026-12-15)
+
+- `nova_customer_needs` keeps versioned purchase/rent criteria linked to the existing `customers` contact.
+- `nova_customer_listing_matches` stores explainable suggestions and staff review status. Matching is explicit/on-demand and uses only the NOVA inventory gate plus approved final prices.
+- `/nova/customers` includes customer/need capture, existing customer phone collision handling, scoped care history using `customer_works`, match explanations and confirm/dismiss actions. No automatic messaging or customer reassignment occurs.
+- `/nova/matches` provides a dedicated matching desk for active needs in the caller's assigned or direct-report branch scope. It lists only still-available records that continue to pass the NOVA inventory gate, shows approved final price and explainable criteria, and requires staff confirmation or dismissal.
+- Desktop navigation and the dashboard link now open the dedicated matching desk. `/nova/customers` remains the customer profile, need capture, care-history and appointment workspace.
+- CRM and task migrations are applied to confirmed local development database `laravel` on `127.0.0.1`; browser, role-scope, and desktop/mobile acceptance remain pending.
+- Captures source and lifecycle states (new, consulting, matched, callback, viewing, negotiating, transacted, paused), appointments and completion feedback through the existing care timeline.
+- Matching scores only criteria the customer supplied; unspecified criteria are shown as unset and do not inflate the score. A new match moves eligible needs to matched and writes an audit event.
+- Matching is criteria scoring, not a trained AI model. Customer-to-inventory matching remains on-demand; reverse suggestions run on inventory admission.
+- Reverse matching now runs when an Admin admits an inventory item. It evaluates active customer needs and stores explainable suggestions for staff review. Already confirmed/dismissed suggestions are preserved; no customer is contacted automatically. Refresh on changes to already admitted listing details/prices remains pending because those update transitions are not yet available.
+
+## Work and reminder slice (2026-12-15)
+
+- `/nova/tasks` adds scoped tasks linked optionally to the existing customer and an active need, with assignee, due time, reminder time, and open/in-progress/completed status.
+- Authorized assignees and managers can edit in-scope task details, assignment and schedule. Each edit stores before/after values in `nova_audit_logs`.
+- Status transitions use a shared workflow service. Completing a customer-linked task writes a `customer_works` history entry and audit event atomically; completed tasks cannot be completed repeatedly or reopened through the status action. Reminder times are stored and shown; automatic delivery is not enabled.
+- Fixed the task customer's manager-scope lookup to use the canonical `nova_role` field, so team leads include customers assigned to their active direct reports.
+- CRM migration `2026_12_15_000004_create_nova_crm_tables` and task migration `2026_12_15_000005_create_nova_tasks_table` are applied to local MySQL database `laravel` on `127.0.0.1`. No production database was touched.
+- Browser interaction and role/branch acceptance, including mobile layout, remain pending.
+- `NovaCrmDemoSeeder` has populated four synthetic local-only customer profiles and needs, four appointments, care-history entries, and tasks spanning open, in-progress, and completed states. These are demo fixtures, not real customer records.
+
+## Marketing draft slice (2026-12-15)
+
+- `/nova/marketing` implements the manual product selection basket described in A6: ten available properties per page and selections persisted per staff account across pagination.
+- Staff can create and edit their own Facebook, TikTok, or Zalo drafts from selected products. The draft screen supports copying content, then manually recording a published URL after the user posts externally. NOVA does not generate text, connect to social APIs, or publish automatically.
+- The basket and draft-to-listing links use additive `nova_marketing_*` tables and only accept products that remain unsold and pass the approved NOVA inventory gate. Draft ownership is scoped to its creator; important draft changes and publish acknowledgements are audited.
+- Migration `2026_12_15_000006_create_nova_marketing_tables` is applied to the local development database `laravel`. Role/data-scope and desktop/mobile browser acceptance remain pending.
+
+## Operations report slice (2026-12-15)
+
+- `/nova/reports` summarizes admitted active inventory, intake state, valuation queue, customer lifecycle, match review, tasks/overdue work, upcoming appointments and the current user's own marketing drafts.
+- Counts follow the same assigned-user/direct-report branch scope as the intake, CRM and task modules. Consultant accounts do not receive source/valuation queue counts. The report contains no customer/owner identities and no commission calculations.
+- No schema change is needed. The route is available to active NOVA roles; visual and per-role browser acceptance remain pending.
+- `/nova/transactions` lists legacy sales linked to admitted NOVA inventory for Admin review. It filters by listing/project and date, summarizes recorded transaction and net-received values, and shows recorded participant amounts without recalculating them.
+- The transaction desk now offers a read-only reconciliation filter comparing the sum of stored participant amounts with the stored net-received amount (1 VND tolerance), and shows the comparison in each record. This does not derive or apply any commission rates; financial rules remain unresolved.
+- Added a separate read-only completeness flag/filter for legacy records with no recorded sale date or no linked primary recorder. It identifies missing fields without asserting a sale is invalid or modifying it.
+- The route and Livewire actions require Admin plus a verified NOVA session. No write, allocation, commission calculation, or payout action is exposed. Commission roles and the missing 1% remain unresolved; AI estimates and AI assistance are deferred.
+
+## Audit review slice (2026-12-15)
+
+- `/nova/audit` gives active Admin users a read-only, filterable view of audit events by action, actor, subject and date range. It shows actor/time/reason, before/after values, and recorded session metadata.
+- Audit values can include sensitive business fields, so both route and Livewire component require the Admin role and a verified NOVA session. There is no edit/delete/export action.
+- No schema change is needed. Browser acceptance and review of individual audit payload completeness remain pending.
+
+## In-app reminders slice (2026-12-16)
+
+- `/nova/reminders` gives each active role a scoped view of due task reminders, overdue work, and appointments in the next seven days. It reuses `nova_tasks` and `nova_customer_appointments`.
+- Customers' names/phones are not displayed in this screen. Authorized staff can complete an assigned in-scope task here; the action records the existing customer-care history and audit event in one transaction.
+- Role and branch scope mirrors the task desk. No external message or customer notification is sent. Runtime browser acceptance remains pending.
+
+## In-app notification slice (2026-12-16)
+
+- `/nova/notifications` is a private inbox for the signed-in NOVA staff member, with unread/all filters and individual or bulk read actions.
+- `nova:dispatch-reminders` creates one notification for each due reminder assigned to an active NOVA staff profile. A unique task/reminder key makes repeated scheduler runs idempotent.
+- The schedule runs every minute when the host invokes `php artisan schedule:run` each minute. It does not send email, SMS, Zalo, push notifications, or customer messages.
+- The notification route and read actions require a verified NOVA session and active role. The code is ready, but the local migration could not be applied because MySQL at `127.0.0.1:3306` is not accepting connections; command execution, browser and scheduled-host acceptance remain pending.
+
+## CRM appointment lifecycle hardening (2026-12-16)
+
+- Appointment completion/cancellation now reloads and locks the appointment inside a database transaction, then rechecks customer visibility and permits the change only while the appointment is `scheduled`.
+- Appointment status, optional customer-care feedback, and audit history commit or roll back together. Repeated submissions cannot add duplicate feedback or audit events after the first status transition.
+- Runtime acceptance remains pending while the local MySQL service is unavailable.
+
+## CRM match review hardening (2026-12-16)
+
+- Confirming or dismissing a customer/property suggestion now reloads and locks the current row, rechecks customer scope, and accepts only the pending `suggested` state.
+- The decision and audit event share one transaction, so concurrent/repeated review actions cannot silently replace an earlier decision or leave a partial audit trail.
+- The user must still confirm a suggestion before introducing the property to the customer. Role-account and browser acceptance remain pending.
+
+## CRM property introduction tracking (2026-12-16)
+
+- The matching desk and customer CRM can record `confirmed` suggestions as `introduced` after staff manually presents the property to the customer.
+- The service rechecks branch scope, locks the match, and verifies the property remains in available NOVA inventory. The status change and audit event are atomic.
+- No customer communication is sent. The operations report now shows pending, confirmed, and introduced match counts in the caller's scope. No schema change was needed because `introduced` was already an allowed stored status.
+
+## Appointment outcome follow-up in operations report (2026-12-16)
+
+- The scoped operations report now separately counts scheduled appointments whose time has passed, alongside appointments scheduled within the next seven days.
+- Past scheduled appointments are a follow-up queue indicator only; the report does not mark appointments completed, cancelled, or missed automatically. Counts follow the same assigned-customer scope as CRM.
+- No schema change was needed. Browser acceptance remains pending.
+
+## Appointment outcome queue in reminders (2026-12-16)
+
+- `/nova/reminders` now lists past scheduled appointments and lets authorized in-scope staff record required outcome feedback or cancel the appointment.
+- Completion and cancellation use the existing CRM transaction, which locks and rechecks the appointment/customer scope, permits only the scheduled state, and writes status plus audit/history atomically. Customer identity remains hidden in the reminders screen.
+- No schema change was needed. Browser and role-account acceptance remain pending.
+
+## Staff handover before suspension or exit (2026-12-16)
+
+- Admin selects an active recipient and records a reason before suspending or ending a non-admin staff profile.
+- Customer assignments, current NOVA listing owners, open/in-progress task assignees, and unread reminders for transferred tasks move in one transaction with per-record audit events. Source attribution and authored/history records are retained.
+- Existing direct reports must still be transferred through the management-tree workflow first. No migration was needed; runtime and role-account acceptance remain pending.
+
+## Audit handover review (2026-12-16)
+
+- `/nova/audit` now filters the four staff handover event types as a group, while retaining event, actor, subject and date filters.
+- Aggregate handover entries show transferred customer, listing, task and unread-reminder counts. The before/after details retain recipient and final staff status; individual event rows retain each affected record and the handover reason.
+- No schema change or audit export was added. Browser acceptance remains pending while the local database is unavailable.
+
+## Closing task reminders on completion (2026-12-16)
+
+- Completing a task now marks its unread reminder notifications as read inside the same transaction as the task state change, care-history entry and audit event.
+- The notification history labels completed-task reminders as closed. Other recipients cannot see the notification because inbox queries remain scoped to the signed-in user.
+- No schema change was needed. Browser acceptance remains pending.
+
+## Unavailable task notifications (2026-12-16)
+
+- Notification history now checks the task against the same assignee/customer scope as the task desk. Removed or out-of-scope tasks are labeled and have no task link; the recipient can still mark the notification read.
+- Existing inbox recipient scoping remains unchanged; no notification deletion or external delivery was added.
+- No schema change was needed. Browser acceptance remains pending.
+
+## Notification to task deep link (2026-12-16)
+
+- Available task reminders now link to the exact task in `/nova/tasks`; the task desk validates that ID against the signed-in role's live scope before showing it.
+- The linked task is highlighted, with a control to return to the full task list. Removed, completed or out-of-scope tasks do not offer an active-task link from the inbox.
+- No schema change was needed. Browser acceptance remains pending.
+
+## Keep reminders aligned with task edits (2026-12-16)
+
+- Editing a task closes unread reminders for the prior reminder time when the reminder time changes or is removed. If only the assignee changes, unread reminders transfer to the new assignee; title edits refresh the unread notification title.
+- These notification changes happen in the same transaction as the task update and are included in the task update audit payload.
+- No schema change was needed. Browser and recipient-scope acceptance remain pending.
+
+## Staff list role and status filters (2026-12-16)
+
+- Admin can narrow the staff list by NOVA role and profile status, combine the filters with name/code/phone search, and see the matching-to-total profile count. Both organization trees can also be filtered by profile status; recruitment view keeps ancestors visible when a descendant matches. Management branch totals count matching leaders and direct reports, and leader cards show their status.
+- The staff overview shows separate counts for pending approval, training, active, suspended, and ended profiles alongside the total; training and pending approval are no longer combined.
+- The management and recruitment trees remain unchanged; this adds no KPI, promotion rule, or disciplinary decision.
+- No schema change was needed. Browser and role acceptance remain pending.
+
+## Staff approval transition (2026-12-17)
+
+- Admin can move a pending-approval profile into training from either responsive staff-list layout. The service enforces pending approval → training, training → active, and suspended → active; ended profiles remain terminal.
+- Each transition is recorded by the existing staff-status audit event. No schema change was needed; browser and role acceptance remain pending.

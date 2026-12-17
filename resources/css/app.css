@@ -9,3 +9,17 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@media (max-width: 639px) {
+    .nova-mobile-usable button,
+    .nova-mobile-usable select,
+    .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+        min-height: 44px;
+    }
+
+    .nova-mobile-usable input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    .nova-mobile-usable select,
+    .nova-mobile-usable textarea {
+        font-size: 16px;
+    }
+}
