@@ -100,7 +100,8 @@ class NovaListingChangeRequestService
                 $workflow->approved_at = null;
             }
             $workflow->save();
-            NovaCustomerListingMatch::query()->where('listing_id', $listing->id)->whereIn('status', ['suggested', 'confirmed'])->update(['status' => 'stale']);
+            // Refresh only undecided suggestions. Confirmed/dismissed decisions are a staff review history.
+            NovaCustomerListingMatch::query()->where('listing_id', $listing->id)->where('status', 'suggested')->update(['status' => 'stale']);
             $request->forceFill(['status' => 'approved', 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => trim($reviewNote) ?: null])->save();
             $new = [];
             foreach ($changes as $key => $pair) $new[$key] = $pair['new'] ?? null;

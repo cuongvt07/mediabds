@@ -112,7 +112,7 @@ This is the implemented route and data-scope coverage; it does not mark a role a
 
 ## Immediate next implementation slice
 
-Complete role-scope plus desktop/mobile acceptance for intake, valuation, CRM, and work/reminders. Add reverse-match refresh when already admitted inventory details or approved prices change. Keep comparison estimates as human-reviewed references; a trained AI model remains future work. The organization mockup comparison remains open until its image is available.
+Complete role-scope plus desktop/mobile acceptance for intake, valuation, CRM, and work/reminders. Approved inventory edits now refresh pending reverse-match suggestions; changes to area or asking price first return the listing through final-price and product approval. Keep comparison estimates as human-reviewed references; a trained AI model remains future work. The organization mockup comparison remains open until its image is available.
 
 The inventory screen now exists as a read-only consumer of admitted products. Customer-property suggestions are available in the matching desk. A read-only historical transaction register is available to Admin; transaction capture, commission allocation, and payouts remain paused until the unresolved split is approved.
 
@@ -286,7 +286,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Inventory detail lets active NOVA inventory roles submit a reasoned proposal for title, description, legal status, land area, asking price/unit, video link and additional media. One pending proposal is allowed per listing; canonical listing fields remain unchanged until an Admin decision.
 - Admin reviews pending proposals in `/nova/inventory` with before/after values. Approval applies proposed data, records asking price as a new history row without overwriting approved final price, and audits the request/review. Rejection records reviewer, note and audit event. Only Admin can review.
-- An approved area or asking-price change supersedes the previous approved-final row and returns the verified workflow to `pending_approval`, so the listing leaves inventory until a new price and product approval are completed. Other allowed field changes preserve the approved-final price. Suggested/confirmed listing matches become stale; reverse matches are regenerated when the listing remains admitted.
+- An approved area or asking-price change supersedes the previous approved-final row and returns the verified workflow to `pending_approval`, so the listing leaves inventory until a new price and product approval are completed. Other allowed field changes preserve the approved-final price. Pending suggestions become stale and are recalculated when the listing remains admitted; staff-confirmed or dismissed match decisions are preserved.
 - Added `nova_listing_change_requests` as an additive migration and applied it to the confirmed local development database. No demo request was seeded. Live role/browser acceptance remains pending.
 
 ## Notification migration applied locally (2026-12-17)
