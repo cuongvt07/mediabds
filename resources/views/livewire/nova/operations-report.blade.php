@@ -2,11 +2,11 @@
     $workflowLabels = ['new_submitted' => 'Mới gửi', 'duplicate_check' => 'Kiểm tra trùng', 'pending_verification' => 'Chờ xác minh', 'needs_information' => 'Cần bổ sung', 'pending_approval' => 'Chờ duyệt', 'approved' => 'Đã duyệt', 'rejected' => 'Từ chối', 'duplicate' => 'Trùng hồ sơ'];
     $lifecycleLabels = ['new' => 'Mới', 'consulting' => 'Đang tư vấn', 'matched' => 'Đã ghép', 'callback' => 'Gọi lại', 'viewing' => 'Hẹn xem', 'negotiating' => 'Đàm phán', 'transacted' => 'Đã giao dịch', 'paused' => 'Tạm dừng'];
 @endphp
-<div class="nova-mobile-usable mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <p class="text-sm font-medium text-[#C9A227]">Tổng hợp hoạt động NOVA</p>
-        <h2 class="mt-1 text-xl font-semibold text-[#0f3d2e]">Báo cáo điều hành</h2>
-        <p class="mt-2 max-w-4xl text-sm leading-6 text-slate-600">Số liệu vận hành hiện tại được giới hạn theo quyền xem của từng vai trò. Báo cáo không hiển thị danh tính/liên hệ khách hàng, thông tin chủ nhà hoặc phép tính hoa hồng.</p>
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-medium text-[#C9A227]">Tổng hợp hoạt động NOVA</p>
+        <h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Báo cáo điều hành</h2>
+        <p class="mt-1 text-xs text-slate-500">Số liệu theo phạm vi vai trò; không hiển thị thông tin khách/chủ nhà hoặc tính hoa hồng.</p>
     </section>
 
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
