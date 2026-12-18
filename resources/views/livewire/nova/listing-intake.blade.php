@@ -1,4 +1,4 @@
-<div class="space-y-6">
+<div class="space-y-4">
     @if($successMessage)
         <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ $successMessage }}</div>
     @endif
@@ -6,13 +6,13 @@
         <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $actionError }}</div>
     @endif
 
-    <section class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A227]">Tiếp nhận và xác minh</p>
-            <h2 class="mt-1 text-2xl font-semibold text-[#0f3d2e]">Nguồn hàng</h2>
-            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Một hồ sơ sản phẩm xuyên suốt từ lúc gửi nguồn đến khi xác minh. Địa chỉ chính xác, số điện thoại chủ nhà và tài liệu được giữ trong hồ sơ NOVA.</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C9A227]">Tiếp nhận và xác minh</p>
+            <h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Nguồn hàng</h2>
+            <p class="mt-1 text-xs text-slate-500">Một hồ sơ xuyên suốt; địa chỉ chính xác, điện thoại chủ nhà và tài liệu lưu trong hồ sơ NOVA.</p>
         </div>
-        <button type="button" wire:click="openForm" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0f3d2e] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#174d3b]"><x-nova-icon name="icon-cong-moi" class="h-5 w-5"/>Nhập nguồn hàng</button>
+        <button type="button" wire:click="openForm" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0f3d2e] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#174d3b]"><x-nova-icon name="icon-cong-moi" class="h-4 w-4"/>Nhập nguồn hàng</button>
     </section>
 
     <section class="grid gap-3 sm:grid-cols-3">

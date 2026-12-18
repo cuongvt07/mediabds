@@ -371,3 +371,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - In both desktop and mobile `/nova/listings` rows, `Đánh dấu trùng` and `Yêu cầu bổ sung` now appear only for TP CTV, TP CG, CG/Expert and Admin, matching the existing service authorization. CTV still has the allowed `Không trùng · xác minh` action.
 - This removes controls that previously opened a form but ended in a server-side 403 for CTV. Server authorization and branch-scoped workflow checks remain authoritative.
 - No migration. PHP syntax and Blade compilation are pending; Claude should verify the desktop/mobile role states.
+
+## Intake and inventory screen density (2026-12-18)
+
+- Compact the source-intake and approved-inventory page headers so counters and filters begin higher in the viewport.
+- Preserve the key acceptance details: inventory requires verification, Admin approval and an approved final price; owner phone, exact address and legal documents remain in the protected source workflow.
+- No schema change. Desktop and mobile role acceptance is delegated to the Claude hook review.

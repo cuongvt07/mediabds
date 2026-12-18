@@ -1,4 +1,4 @@
-<div class="nova-mobile-usable mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
     @if($changeMessage)<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">{{ $changeMessage }}</div>@endif
     @if(auth()->user()->hasNovaRole(['admin']))
         <section class="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
@@ -14,11 +14,11 @@
             @empty <p class="text-sm text-slate-500">Không có yêu cầu chỉnh sửa đang chờ.</p> @endforelse
         </section>
     @endif
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between sm:p-6">
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:p-5">
         <div>
-            <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#C9A227]">Kho sản phẩm NOVA</p>
-            <h2 class="mt-1 text-2xl font-semibold text-[#0f3d2e]">Bất động sản đã duyệt</h2>
-            <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Chỉ hiển thị sản phẩm đã xác minh, được Admin duyệt vào kho và có giá cuối đã phê duyệt. Thông tin liên hệ chủ nhà, địa chỉ chính xác và ghi chú pháp lý được giữ trong hồ sơ nguồn.</p>
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C9A227]">Kho sản phẩm NOVA</p>
+            <h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Bất động sản đã duyệt</h2>
+            <p class="mt-1 text-xs text-slate-500">Sản phẩm đã xác minh, được Admin duyệt và có giá cuối; thông tin chủ nhà, địa chỉ chính xác và pháp lý nằm trong hồ sơ nguồn.</p>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-2 sm:mt-0 sm:ml-5 sm:shrink-0">
             <span class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]"><span class="font-semibold">{{ $listings->total() }}</span> sản phẩm phù hợp</span>
