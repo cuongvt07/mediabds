@@ -169,6 +169,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - `/nova/reminders` gives each active role a scoped view of due task reminders, overdue work, and appointments in the next seven days. It reuses `nova_tasks` and `nova_customer_appointments`.
 - Customers' names/phones are not displayed in this screen. Authorized staff can complete an assigned in-scope task here; the action records the existing customer-care history and audit event in one transaction.
 - Role and branch scope mirrors the task desk. No external message or customer notification is sent. Admin and CTV local desktop/mobile reminder views opened; other-role scope and reminder scheduler acceptance remain pending.
+- Notification task links use the same assignee-plus-customer visibility rule. If a task is no longer accessible or was removed, its title and body are hidden while the recipient can still mark the notification read.
 
 ## In-app notification slice (2026-12-16)
 

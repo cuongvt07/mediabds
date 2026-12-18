@@ -64,7 +64,8 @@ class NotificationDesk extends Component
             }
             $customerIds = Customer::query()->whereIn('assigned_user_id', $userIds)->select('id');
             $accessibleTaskIds = NovaTask::query()->whereIn('id', $taskIds)
-                ->where(fn (Builder $scope) => $scope->whereIn('assignee_user_id', $userIds)->orWhereIn('customer_id', $customerIds))
+                ->whereIn('assignee_user_id', $userIds)
+                ->where(fn (Builder $scope) => $scope->whereNull('customer_id')->orWhereIn('customer_id', $customerIds))
                 ->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
         $notifications->getCollection()->each(fn ($notification) => $notification->setAttribute(

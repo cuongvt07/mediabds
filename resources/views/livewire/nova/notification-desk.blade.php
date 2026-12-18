@@ -26,13 +26,14 @@
                 @foreach($notifications as $notification)
                     <article class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center {{ $notification->read_at ? 'bg-white' : 'bg-emerald-50/40' }}">
                         <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-slate-900">{{ $notification->title }}</h4>@if(!$notification->read_at)<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Mới</span>@endif</div>
-                            <p class="mt-1 text-sm text-slate-600">{{ $notification->body }}</p>
-                            @if(!$notification->task)
-                                <p class="mt-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">Công việc không còn khả dụng · có thể đánh dấu thông báo đã đọc</p>
-                            @elseif(!$notification->task_accessible)
-                                <p class="mt-2 inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">Công việc không còn trong phạm vi của bạn · có thể đánh dấu thông báo đã đọc</p>
-                            @elseif($notification->task->status === 'completed')
+                            @if($notification->task_accessible)
+                                <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-slate-900">{{ $notification->title }}</h4>@if(!$notification->read_at)<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Mới</span>@endif</div>
+                                <p class="mt-1 text-sm text-slate-600">{{ $notification->body }}</p>
+                            @else
+                                <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-slate-900">Thông báo không còn trong phạm vi</h4>@if(!$notification->read_at)<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Mới</span>@endif</div>
+                                <p class="mt-1 text-sm text-slate-600">Thông tin công việc đã được ẩn. Bạn có thể đánh dấu thông báo này là đã đọc.</p>
+                            @endif
+                            @if($notification->task_accessible && $notification->task->status === 'completed')
                                 <p class="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Công việc đã hoàn thành · nhắc việc đã đóng</p>
                             @endif
                             <p class="mt-2 text-xs text-slate-500">{{ $notification->created_at->format('d/m/Y H:i') }}</p>
