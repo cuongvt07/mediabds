@@ -345,3 +345,11 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Created a synthetic customer-linked task with a due time and reminder, then moved it from `open` to `in_progress`. The UI reported audit history for creation; the reminder view showed the future appointment separately from overdue tasks.
 - Task creation exposed a missing `App\\Models\\NovaAuditLog` import in `TaskDesk`; fixed it and repeated task creation and status transition successfully. No schema change was needed.
 - Remaining acceptance: complete privacy/mutation coverage across all CRM fields and each role's task/reminder assignment scope; avoid marking synthetic work complete as if real work occurred. Continue the valuation worksheet only when at least three independent verified reference sources are available.
+
+
+## 18/12 source archive review and CRM profile (2026-12-18)
+
+- Reviewed all nine root ZIP archives with `18-12-2026` in their filenames: four 09:11 copies and five 09:12 copies. They contain 50 JPG images and no source-code or Markdown files. The contact sheets for all nine archives were inspected; the `(1)` 09:11 archive's seven images were also opened individually.
+- The reviewed images include mobile CRM/screens, two customer-profile mockups (list and detail), brand campaign graphics/icons, and property/building imagery. They are visual/data references; no image was imported as a customer or property record.
+- `/nova/customers` now opens a scoped customer profile modeled on the supplied detail mockup. Its overview, need, available matched products, and care/appointment content are separated into tabs. Match cards are limited to still-available inventory; customer need and care data continue using the canonical CRM records. Profile access creates a read audit event; no migration is required.
+- Local PHP 8.2 syntax checks pass for the customer and audit Livewire components; Blade view cache compilation passes. Browser acceptance of the new profile at desktop/mobile widths and across roles remains pending.

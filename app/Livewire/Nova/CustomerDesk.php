@@ -17,9 +17,11 @@ class CustomerDesk extends Component
 {
     use WithPagination;
     public string $activeTab = 'needs';
+    public string $profileSection = 'overview';
     public bool $showForm = false;
     public bool $showAppointmentForm = false;
     public ?int $selectedNeedId = null;
+    public ?int $profileNeedId = null;
     public ?int $appointmentNeedId = null;
     public string $appointmentAt = '';
     public string $appointmentType = 'call';
@@ -48,20 +50,51 @@ class CustomerDesk extends Component
             $matches = $need->matches()->with('listing')->orderByDesc('score')->get();
         }
         $appointments = $this->selectedNeedId ? $this->findVisibleNeed($this->selectedNeedId)->appointments()->with('creator')->get() : collect();
+        $profileNeed = $this->profileNeedId ? $this->findVisibleNeed($this->profileNeedId) : null;
+        $profileMatches = $profileNeed ? $profileNeed->matches()->with('listing')->whereIn('status', ['suggested', 'confirmed', 'introduced'])->whereHas('listing', fn ($query) => $query->novaInventory()->where('is_sold', false))->orderByDesc('score')->limit(5)->get() : collect();
+        $profileAppointments = $profileNeed ? $profileNeed->appointments()->with('creator')->limit(5)->get() : collect();
+        $profileActivities = $profileNeed ? $profileNeed->customer->works()->with('user')->latest('work_date')->limit(5)->get() : collect();
         $activities = collect();
         if ($this->activityCustomerId) {
             $customer = Customer::query()->findOrFail($this->activityCustomerId);
             abort_unless(app(NovaCrmService::class)->customerVisible(auth()->user(), $customer), 403);
             $activities = $customer->works()->with('user')->limit(20)->get();
         }
-        return view('livewire.nova.customer-desk', compact('needs', 'matches', 'activities', 'appointments'))->layout('components.layouts.nova', ['title' => 'Khách hàng & ghép nhu cầu']);
+        return view('livewire.nova.customer-desk', compact('needs', 'matches', 'activities', 'appointments', 'profileNeed', 'profileMatches', 'profileAppointments', 'profileActivities'))->layout('components.layouts.nova', ['title' => 'Khách hàng & ghép nhu cầu']);
     }
 
     public function selectTab(string $tab): void
     {
-        abort_unless(in_array($tab, ['needs', 'matches', 'care'], true), 422);
+        abort_unless(in_array($tab, ['needs', 'matches', 'care', 'profile'], true), 422);
         $this->activeTab = $tab;
         $this->successMessage = '';
+    }
+
+    public function openProfile(int $needId): void
+    {
+        $need = $this->findVisibleNeed($needId);
+        $this->auditCustomerRead('crm.customer_profile_viewed', NovaCustomerNeed::class, $need->id, ['customer_id' => $need->customer_id]);
+        $this->profileNeedId = $need->id;
+        $this->selectedNeedId = $need->id;
+        $this->activityCustomerId = $need->customer_id;
+        $this->profileSection = 'overview';
+        $this->activeTab = 'profile';
+    }
+
+    public function selectProfileSection(string $section): void
+    {
+        abort_unless(in_array($section, ['overview', 'need', 'matches', 'care'], true), 422);
+        $need = $this->findVisibleNeed($this->profileNeedId ?? 0);
+        $this->profileNeedId = $need->id;
+        $this->profileSection = $section;
+    }
+
+    public function closeProfile(): void
+    {
+        $this->profileNeedId = null;
+        $this->profileSection = 'overview';
+        $this->activityCustomerId = null;
+        $this->activeTab = 'needs';
     }
 
     public function openForm(): void { $this->activeTab = 'needs'; $this->resetValidation(); $this->form = array_fill_keys(array_keys($this->form), ''); $this->form['transaction_type'] = 'sale'; $this->showForm = true; }
@@ -71,7 +104,8 @@ class CustomerDesk extends Component
         $need = $this->findVisibleNeed($needId);
         $this->auditCustomerRead('crm.customer_matches_viewed', NovaCustomerNeed::class, $need->id, ['customer_id' => $need->customer_id]);
         $this->selectedNeedId = $needId;
-        $this->activeTab = 'matches';
+        $this->activeTab = $this->profileNeedId === $needId ? 'profile' : 'matches';
+        if ($this->activeTab === 'profile') $this->profileSection = 'matches';
     }
 
     public function saveNeed(NovaCrmService $service): void
@@ -100,7 +134,8 @@ class CustomerDesk extends Component
         $need = $this->findVisibleNeed($needId);
         $count = $service->generateMatches(auth()->user(), $need);
         $this->selectedNeedId = $needId;
-        $this->activeTab = 'matches';
+        $this->activeTab = $this->profileNeedId === $needId ? 'profile' : 'matches';
+        if ($this->activeTab === 'profile') $this->profileSection = 'matches';
         $this->successMessage = $count ? "Đã cập nhật {$count} đề xuất từ sản phẩm đã vào kho. Nhân viên cần xác nhận trước khi giới thiệu." : 'Chưa có sản phẩm trong kho đạt ngưỡng phù hợp với nhu cầu này.';
     }
 
@@ -115,7 +150,8 @@ class CustomerDesk extends Component
         $this->authorizeDesk();
         $this->findVisibleNeed($needId);
         $this->selectedNeedId = $needId;
-        $this->activeTab = 'care';
+        $this->activeTab = $this->profileNeedId === $needId ? 'profile' : 'care';
+        if ($this->activeTab === 'profile') $this->profileSection = 'care';
         $this->appointmentNeedId = $needId;
         $this->appointmentAt = now()->addDay()->setTime(9, 0)->format('Y-m-d\\TH:i');
         $this->appointmentType = 'call';

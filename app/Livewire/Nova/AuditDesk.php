@@ -120,6 +120,7 @@ class AuditDesk extends Component
             'crm.appointment_status_changed' => 'Cập nhật kết quả lịch hẹn',
             'crm.customer_matches_viewed' => 'Xem danh sách ghép nhu cầu',
             'crm.customer_care_history_viewed' => 'Xem lịch sử chăm sóc khách',
+            'crm.customer_profile_viewed' => 'Xem hồ sơ CRM khách hàng',
             'task.created' => 'Tạo công việc',
             'task.updated' => 'Cập nhật công việc',
             'task.status_changed' => 'Cập nhật trạng thái công việc',
