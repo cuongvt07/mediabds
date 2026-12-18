@@ -51,6 +51,18 @@ class MarketingDesk extends Component
         $this->successMessage = 'Đã xóa các sản phẩm khỏi giỏ marketing của tài khoản này.';
     }
 
+    public function removeUnavailableBasketItems(): void
+    {
+        $this->authorizeDesk();
+        $userId = Auth::id();
+        DB::table('nova_marketing_basket_items')
+            ->where('user_id', $userId)
+            ->whereNotIn('listing_id', $this->inventoryQuery()->select('real_estate_listings.id'))
+            ->delete();
+
+        $this->successMessage = 'Đã loại khỏi giỏ các sản phẩm không còn trong kho được duyệt. Sản phẩm còn khả dụng vẫn được giữ lại.';
+    }
+
     public function startDraft(): void
     {
         $this->authorizeDesk();

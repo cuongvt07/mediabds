@@ -9,7 +9,7 @@
     </section>
 
     @if($storedBasketCount > $basketListings->count())
-        <div role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><span>Một số sản phẩm trong giỏ đã rời kho hoặc không còn khả dụng; chúng bị loại khỏi nội dung mới.</span><button wire:click="clearBasket" class="min-h-11 rounded-lg border border-amber-300 px-3 py-2 text-sm font-semibold">Xóa giỏ đã lưu</button></div>
+        <div role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"><span>Một số sản phẩm trong giỏ đã rời kho hoặc không còn khả dụng; chúng bị loại khỏi nội dung mới.</span><button wire:click="removeUnavailableBasketItems" class="min-h-11 rounded-lg border border-amber-300 px-3 py-2 text-sm font-semibold">Loại sản phẩm không còn khả dụng</button></div>
     @endif
 
     @if($showComposer)
