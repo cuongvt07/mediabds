@@ -358,4 +358,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Task and reminder records are now visible only when the assignee is the current staff member or an active direct report in that lead's branch. If a task links a customer, that customer must also be within the viewer's customer scope. Unlinked personal/team tasks remain visible to their in-scope assignees.
 - This closes the previous OR-based scope where access to a customer alone could expose a task assigned outside the viewer's branch. Mutations continue to recheck assignable assignees and linked customer scope.
-- No migration. PHP syntax and Blade compilation are pending for this slice; Claude browser/role review is required before acceptance.
+- No migration. PHP syntax and Blade compilation passed. Claude reviewed six roles: CTV/TP CTV previously saw one out-of-branch assigned task through its customer link; after this change only the in-scope task remains. Admin still sees all eight sample tasks, all routes returned the expected 200/403, and the server logged no errors.
+
+## Intake action visibility by role (2026-12-18)
+
+- In both desktop and mobile `/nova/listings` rows, `Đánh dấu trùng` and `Yêu cầu bổ sung` now appear only for TP CTV, TP CG, CG/Expert and Admin, matching the existing service authorization. CTV still has the allowed `Không trùng · xác minh` action.
+- This removes controls that previously opened a form but ended in a server-side 403 for CTV. Server authorization and branch-scoped workflow checks remain authoritative.
+- No migration. PHP syntax and Blade compilation are pending; Claude should verify the desktop/mobile role states.
