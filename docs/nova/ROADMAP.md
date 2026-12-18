@@ -143,6 +143,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - `/nova/marketing` implements the manual product selection basket described in A6: ten available properties per page and selections persisted per staff account across pagination.
 - If an item leaves approved inventory, the basket now offers targeted cleanup of unavailable items while preserving the account's still-eligible selections.
+- The page header is compacted to keep the title, approved-product rule, basket count and compose action visible without the previous long introduction.
 - Staff can create and edit their own Facebook, TikTok, or Zalo drafts from selected products. The draft screen supports copying content, then manually recording a published URL after the user posts externally. NOVA does not generate text, connect to social APIs, or publish automatically.
 - The basket and draft-to-listing links use additive `nova_marketing_*` tables and only accept products that remain unsold and pass the approved NOVA inventory gate. Draft ownership is scoped to its creator; important draft changes and publish acknowledgements are audited.
 - Migration `2026_12_15_000006_create_nova_marketing_tables` is applied to the local development database `laravel`. Role/data-scope and desktop/mobile browser acceptance remain pending.
