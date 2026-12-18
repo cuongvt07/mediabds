@@ -62,8 +62,9 @@ class OperationsReport extends Component
         if (Auth::user()->hasNovaRole(['admin'])) return $query;
         $userIds = $this->userIdsInScope();
         $customerIds = $this->visibleCustomers()->select('id');
-        return $query->where(fn (Builder $scope) => $scope
-            ->whereIn('assignee_user_id', $userIds)->orWhereIn('customer_id', $customerIds));
+        return $query->whereIn('assignee_user_id', $userIds)
+            ->where(fn (Builder $scope) => $scope
+                ->whereNull('customer_id')->orWhereIn('customer_id', $customerIds));
     }
 
     private function authorizeReport(): void

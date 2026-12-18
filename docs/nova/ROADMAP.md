@@ -151,6 +151,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - `/nova/reports` summarizes admitted active inventory, intake state, valuation queue, customer lifecycle, match review, tasks/overdue work, upcoming appointments and the current user's own marketing drafts.
 - Counts follow the same assigned-user/direct-report branch scope as the intake, CRM and task modules. Consultant accounts do not receive source/valuation queue counts. The report contains no customer/owner identities and no commission calculations.
+- Task metrics require both an in-scope assignee and, when linked, an in-scope customer; unlinked personal/team tasks remain counted for their in-scope assignees.
 - No schema change is needed. The route is available to active NOVA roles; visual and per-role browser acceptance remain pending.
 - `/nova/transactions` lists legacy sales linked to admitted NOVA inventory for Admin review. It filters by listing/project and date, summarizes recorded transaction and net-received values, and shows recorded participant amounts without recalculating them.
 - The transaction desk now offers a read-only reconciliation filter comparing the sum of stored participant amounts with the stored net-received amount (1 VND tolerance), and shows the comparison in each record. This does not derive or apply any commission rates; financial rules remain unresolved.
