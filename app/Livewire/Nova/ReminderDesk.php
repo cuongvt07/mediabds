@@ -99,7 +99,8 @@ class ReminderDesk extends Component
         if (Auth::user()->hasNovaRole(['admin'])) return $query;
         $ids = $this->scopeUserIds();
         $customers = $this->visibleCustomers()->select('id');
-        return $query->where(fn (Builder $scope) => $scope->whereIn('assignee_user_id', $ids)->orWhereIn('customer_id', $customers));
+        return $query->whereIn('assignee_user_id', $ids)
+            ->where(fn (Builder $scope) => $scope->whereNull('customer_id')->orWhereIn('customer_id', $customers));
     }
 
     private function authorizeDesk(): void

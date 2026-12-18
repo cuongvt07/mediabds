@@ -198,7 +198,8 @@ class TaskDesk extends Component
         if (in_array($role, ['team_lead_ctv', 'team_lead_expert'], true)) {
             $ids = array_merge($ids, NovaStaffRelationship::query()->where('manager_user_id', auth()->id())->where('branch', $branch)->where('status', 'active')->whereNull('effective_until')->pluck('staff_user_id')->map(fn ($id) => (int) $id)->all());
         }
-        return $query->where(function ($q) use ($ids) { $q->whereIn('assignee_user_id', $ids)->orWhereIn('customer_id', $this->visibleCustomers()->select('id')); });
+        return $query->whereIn('assignee_user_id', $ids)
+            ->where(fn ($scope) => $scope->whereNull('customer_id')->orWhereIn('customer_id', $this->visibleCustomers()->select('id')));
     }
 
     private function visibleCustomers()

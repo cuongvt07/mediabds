@@ -352,4 +352,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Reviewed all nine root ZIP archives with `18-12-2026` in their filenames: four 09:11 copies and five 09:12 copies. They contain 50 JPG images and no source-code or Markdown files. The contact sheets for all nine archives were inspected; the `(1)` 09:11 archive's seven images were also opened individually.
 - The reviewed images include mobile CRM/screens, two customer-profile mockups (list and detail), brand campaign graphics/icons, and property/building imagery. They are visual/data references; no image was imported as a customer or property record.
 - `/nova/customers` now opens a scoped customer profile modeled on the supplied detail mockup. Its overview, need, available matched products, and care/appointment content are separated into tabs. Match cards are limited to still-available inventory; customer need and care data continue using the canonical CRM records. Profile access creates a read audit event; no migration is required.
-- Local PHP 8.2 syntax checks pass for the customer and audit Livewire components; Blade view cache compilation passes. Browser acceptance of the new profile at desktop/mobile widths and across roles remains pending.
+- Local PHP 8.2 syntax checks and Blade view caching passed. Claude's browser review opened the profile and switched tabs for CTV, consultant, TP CG and Admin; all six role access checks returned expected 200/403 results, with the audit event recorded and zero server errors. No migration was required.
+
+## Task and reminder scope tightening (2026-12-18)
+
+- Task and reminder records are now visible only when the assignee is the current staff member or an active direct report in that lead's branch. If a task links a customer, that customer must also be within the viewer's customer scope. Unlinked personal/team tasks remain visible to their in-scope assignees.
+- This closes the previous OR-based scope where access to a customer alone could expose a task assigned outside the viewer's branch. Mutations continue to recheck assignable assignees and linked customer scope.
+- No migration. PHP syntax and Blade compilation are pending for this slice; Claude browser/role review is required before acceptance.
