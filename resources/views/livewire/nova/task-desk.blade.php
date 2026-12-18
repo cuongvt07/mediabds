@@ -1,10 +1,10 @@
-<div class="nova-mobile-usable mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
     @if($successMessage)<div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]">{{ $successMessage }}</div>@endif
     @if($focusTaskId)<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]"><span>Đang mở công việc được liên kết từ thông báo.</span><button type="button" wire:click="clearFocus" class="min-h-11 rounded-lg border border-emerald-800/20 px-3 py-2 font-semibold">Xem tất cả công việc</button></div>@endif
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><p class="text-sm font-medium text-[#C9A227]">THEO DÕI CÔNG VIỆC</p><h2 class="mt-1 text-xl font-semibold text-[#0f3d2e]">Công việc & lịch nhắc</h2><p class="mt-2 max-w-3xl text-sm text-slate-600">Theo dõi người phụ trách, hạn xử lý và thời điểm cần nhắc. Công việc gắn với khách sẽ được ghi lại trong lịch sử chăm sóc khi hoàn thành. Lịch nhắc hiện lưu trong hệ thống, chưa gửi thông báo tự động.</p></div>
-            <div class="flex shrink-0 flex-wrap gap-2"><a href="{{ route('nova.reminders') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f3d2e] px-4 py-3 text-sm font-semibold text-[#0f3d2e]">Xem nhắc việc</a><button wire:click="startNewTask" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-3 text-sm font-semibold text-white">+ Tạo công việc</button></div>
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div><p class="text-xs font-medium text-[#C9A227]">THEO DÕI CÔNG VIỆC</p><h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Công việc & lịch nhắc</h2><p class="mt-1 text-xs text-slate-500">Theo dõi người phụ trách, hạn và giờ nhắc. Nhắc việc được lưu trong NOVA; hoàn thành việc gắn khách sẽ cập nhật lịch sử chăm sóc.</p></div>
+            <div class="flex shrink-0 flex-wrap gap-2"><a href="{{ route('nova.reminders') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0f3d2e] px-4 py-2 text-xs font-semibold text-[#0f3d2e]">Xem nhắc việc</a><button wire:click="startNewTask" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-xs font-semibold text-white">+ Tạo công việc</button></div>
         </div>
     </section>
 

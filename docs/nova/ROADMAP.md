@@ -132,6 +132,7 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 ## Work and reminder slice (2026-12-15)
 
 - `/nova/tasks` adds scoped tasks linked optionally to the existing customer and an active need, with assignee, due time, reminder time, and open/in-progress/completed status.
+- Task and reminder screens use compact headers so their filters, counters, and work lists occupy more of the first viewport while preserving key scope and reminder behavior notes.
 - Authorized assignees and managers can edit in-scope task details, assignment and schedule. Each edit stores before/after values in `nova_audit_logs`.
 - Status transitions use a shared workflow service. Completing a customer-linked task writes a `customer_works` history entry and audit event atomically; completed tasks cannot be completed repeatedly or reopened through the status action. Reminder times are stored and shown; automatic delivery is not enabled.
 - Fixed the task customer's manager-scope lookup to use the canonical `nova_role` field, so team leads include customers assigned to their active direct reports.
