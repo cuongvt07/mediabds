@@ -391,3 +391,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Based on the supplied desktop mockups (personal profile, team). `/nova/profile` (every active NOVA role): identity and role, direct manager, own counters (sources submitted, approved into inventory, assigned customers, open tasks), tabs for personal information, own recent actions (from the audit log) and access (role data scope plus own owner-contact requests), and quick actions.
 - `/nova/team`: Admin sees every team lead's tree, a team lead sees the direct team with member counters and a ranking by products admitted to inventory, any other role sees only the people in their own team with no counters. No revenue or commission is shown; those stay paused until the commission split is approved.
 - No schema change. Not built from the mockups: apartment-specific intake fields (project, tower, unit), avatar upload, KPI and commission panels.
+
+## Source intake: 4-step wizard (2026-12-21)
+
+- Based on the supplied desktop mockup "Nguồn mới". The intake form (`ListingIntake`) is now four steps: Thông tin cơ bản, Thông tin chi tiết, Hình ảnh & Pháp lý, Xác nhận & Gửi nguồn. "Tiếp tục" (and Enter) validates only the current step; the stepper can go back to any step already reached, never ahead. A failed final submit jumps to the first step that has an error. Editing a requested-information workflow opens with every step reachable.
+- Look: banner header, pill stepper, chips for transaction and property type, live preview card (photos from the uploaded media, area/frontage/legal chips, asking price) and a short card describing what happens after submission. The preview never shows the exact address or owner contact. Nothing about commission is promised, and no "save draft" is offered because drafts do not exist yet.
+- Livewire note: each step section carries its own `wire:key`; without it DOM morphing reuses inputs between steps and `wire:model` stays bound to the previous step's property.
+- No schema change. Not built from the mockups: apartment fields (project, tower, unit), map picker, saved drafts, "save to customer contacts".

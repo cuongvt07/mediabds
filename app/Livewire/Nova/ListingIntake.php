@@ -31,6 +31,8 @@ class ListingIntake extends Component
     public ?int $editingWorkflowId = null;
     public string $actionError = '';
     public string $successMessage = '';
+    public int $step = 1;
+    public int $maxStep = 1;
 
     public array $form = [
         'title' => '', 'transaction_type' => 'Cần bán', 'property_type' => 'Nhà phố',
@@ -87,6 +89,8 @@ class ListingIntake extends Component
         $this->authorizeIntake();
         $this->resetValidation();
         $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId']);
+        $this->step = 1;
+        $this->maxStep = 1;
         $this->showForm = true;
     }
 
@@ -128,6 +132,8 @@ class ListingIntake extends Component
             'supplement_note' => '',
         ];
         $this->editingWorkflowId = $workflow->id;
+        $this->step = 1;
+        $this->maxStep = 4; // existing data: every step can be reviewed freely
         $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'actionError']);
         $this->resetValidation();
         $this->showForm = true;
@@ -214,10 +220,17 @@ class ListingIntake extends Component
         $this->duplicatesConfirmed = false;
     }
 
-    public function submit(NovaListingWorkflowService $service): void
+    private const STEP_FIELDS = [
+        1 => ['form.title', 'form.transaction_type', 'form.property_type', 'form.province_name', 'form.district_name', 'form.ward_name', 'form.precise_address', 'form.asking_price', 'form.price_unit'],
+        2 => ['form.land_type', 'form.land_area', 'form.front_width', 'form.road_width', 'form.construction_area', 'form.usable_area', 'form.floors', 'form.bedrooms', 'form.toilets', 'form.description'],
+        3 => ['form.legal_status', 'form.legal_notes', 'form.video_link', 'media', 'media.*'],
+        4 => ['form.owner_name', 'form.owner_phone', 'form.source_user_id', 'form.owner_user_id', 'form.supplement_note'],
+    ];
+
+    /** @return array<string, array<int, string>> */
+    private function intakeRules(): array
     {
-        $this->authorizeIntake();
-        $this->validate([
+        return [
             'form.title' => ['required', 'string', 'min:8', 'max:255'],
             'form.transaction_type' => ['required', 'in:Cần bán,Cho thuê'],
             'form.property_type' => ['required', 'in:Đất nền,Nhà phố,Căn hộ,Biệt thự,Mặt bằng'],
@@ -247,7 +260,58 @@ class ListingIntake extends Component
             'form.owner_user_id' => ['required', 'integer', 'exists:users,id'],
             'media' => ['array', 'max:10'],
             'media.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,mp4', 'max:20480'],
-        ]);
+        ];
+    }
+
+    /** Validate everything; on failure jump to the first wizard step that has an error. */
+    private function validateIntake(): void
+    {
+        try {
+            $this->validate($this->intakeRules());
+        } catch (ValidationException $exception) {
+            $keys = array_keys($exception->errors());
+            foreach (self::STEP_FIELDS as $step => $fields) {
+                foreach ($keys as $key) {
+                    foreach ($fields as $field) {
+                        if ($key === $field || (str_ends_with($field, '.*') && str_starts_with($key, substr($field, 0, -1)))) {
+                            $this->step = $step;
+                            $this->maxStep = max($this->maxStep, $step);
+                            throw $exception;
+                        }
+                    }
+                }
+            }
+            throw $exception;
+        }
+    }
+
+    public function nextStep(): void
+    {
+        $this->authorizeIntake();
+        abort_unless($this->step >= 1 && $this->step < 4, 409);
+        $rules = array_intersect_key($this->intakeRules(), array_flip(self::STEP_FIELDS[$this->step]));
+        $this->validate($rules);
+        $this->step++;
+        $this->maxStep = max($this->maxStep, $this->step);
+    }
+
+    public function previousStep(): void
+    {
+        $this->authorizeIntake();
+        if ($this->step > 1) $this->step--;
+    }
+
+    /** Only steps that were already reached can be opened again; moving forward still goes through validation. */
+    public function goToStep(int $step): void
+    {
+        $this->authorizeIntake();
+        if ($step >= 1 && $step <= $this->maxStep) $this->step = $step;
+    }
+
+    public function submit(NovaListingWorkflowService $service): void
+    {
+        $this->authorizeIntake();
+        $this->validateIntake();
 
         if (! $this->duplicatesChecked) {
             $this->screenDuplicates();
@@ -427,6 +491,8 @@ class ListingIntake extends Component
     private function resetForm(): void
     {
         $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'editingWorkflowId']);
+        $this->step = 1;
+        $this->maxStep = 1;
         $this->form = [
             'title' => '', 'transaction_type' => 'Cần bán', 'property_type' => 'Nhà phố',
             'province_name' => '', 'district_name' => '', 'ward_name' => '', 'precise_address' => '',
