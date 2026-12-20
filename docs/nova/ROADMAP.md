@@ -405,3 +405,12 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - List rows: photo with count, "Nổi bật" badge for `vip_tier`, status (Đang bán / Cho thuê / Đã giao dịch), location, bedrooms/WC/area chips, approved final price and price per m² (sale only). Top cards count the visible inventory scope: total, active, sold, for rent. Revenue and trend percentages from the mockup are intentionally not shown.
 - Detail panel (docked on wide screens, bottom sheet on mobile): tabs Thông tin chi tiết (image slider, specs, price, description, change proposal, protected owner contact), Hình ảnh, Pháp lý (status only) and Lịch sử (submission, verification, approval, final price, change requests). The history never lists who viewed the product or the owner contact. Selecting a product still writes `listing.inventory_viewed`, so nothing is auto-selected on load.
 - No schema change. Not built from the mockup: apartment fields (project, tower, unit code), share action, per-row actions menu.
+
+## Desktop dashboard with role panel (2026-12-21)
+
+- Based on the supplied desktop mockup (dashboard with "Vai trò hiện tại"). `/nova` on large screens now shows: banner with the role panel, overview cards (sources submitted and approved into inventory within 7/30/90 days, customers, open tasks), "Công việc cần xử lý" (sources needing information, overdue tasks, and for the matching roles verification/approval queues, owner-contact requests and change proposals), an activity chart (sources submitted vs new customers, CSS bars) and recent activity from the person's own audit trail. The mobile dashboard is unchanged.
+- Data scope: everyone sees their own numbers; Admin sees system-wide numbers (labelled so).
+- Role panel: shows the six NOVA roles with the person's own highlighted. It does not switch accounts. Only Admin can click another role to preview that role's shortcut panel; the preview never changes permissions or data and a forged call from a non-admin returns 403. Roles are still assigned by Admin on the staff pages.
+- Shortcut panel "Chức năng dành cho …" lists six destinations per role; every link was verified reachable for its own role.
+- Not built from the mockup: commission summary, KPI percentage, avatar. Those wait for the commission and KPI rules to be approved. The italic serif subtitle was replaced by the app font because the italic face broke Vietnamese diacritics (the same fix applies to the intake wizard banner).
+- No schema change.

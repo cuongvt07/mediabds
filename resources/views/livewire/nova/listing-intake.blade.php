@@ -96,7 +96,7 @@
                     <div class="relative flex items-start justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5">
                         <div>
                             <h2 id="intake-title" class="text-2xl font-extrabold text-white sm:text-3xl">{{ $editingWorkflowId ? 'Bổ sung hồ sơ nguồn' : 'Nguồn mới' }}</h2>
-                            <p class="mt-1 text-base italic text-[#E3C565] sm:text-xl" style="font-family:Georgia,'Palatino Linotype',serif">Kết nối cơ hội – Kiến tạo giá trị</p>
+                            <p class="mt-1 text-base font-semibold text-[#E3C565] sm:text-xl">Kết nối cơ hội – Kiến tạo giá trị</p>
                         </div>
                         <button type="button" wire:click="$set('showForm', false)" aria-label="Đóng biểu mẫu" class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 text-2xl leading-none text-white hover:bg-white/25">×</button>
                     </div>

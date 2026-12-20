@@ -26,7 +26,7 @@ class ProfileDesk extends Component
         'expert' => 'Nguồn hàng và định giá được giao; không tự duyệt đề xuất của mình.',
         'consultant' => 'Khách hàng và sản phẩm đã duyệt trong kho được giao.',
     ];
-    private const EVENT_LABELS = [
+    public const EVENT_LABELS = [
         'auth.login.succeeded' => 'Đăng nhập NOVA', 'listing.intake_started' => 'Tiếp nhận nguồn hàng',
         'listing.information_resubmitted' => 'Gửi lại thông tin nguồn hàng', 'listing.inventory_viewed' => 'Xem chi tiết sản phẩm trong kho',
         'listing.change_requested' => 'Đề xuất chỉnh sửa sản phẩm', 'crm.need_saved' => 'Lưu nhu cầu khách hàng',
