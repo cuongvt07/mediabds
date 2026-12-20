@@ -28,6 +28,7 @@ class InventoryDesk extends Component
     public string $maxPrice = '';
     public string $availability = 'active';
     public ?int $selectedListingId = null;
+    public string $detailTab = 'info';
     public bool $showChangeRequest = false;
     public array $changeForm = [];
     public array $changeMedia = [];
@@ -68,6 +69,7 @@ class InventoryDesk extends Component
         $this->selectedListingId = $this->inventoryQuery()->whereKey($listingId)->value('id');
         abort_if(! $this->selectedListingId, 404);
         $this->changeError = '';
+        $this->detailTab = 'info';
         $this->resetAccessState();
         $listing = $this->inventoryQuery()->whereKey($this->selectedListingId)->firstOrFail();
         NovaAuditLog::query()->create([
@@ -80,6 +82,12 @@ class InventoryDesk extends Component
             'ip_address' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
         ]);
+    }
+
+    public function setDetailTab(string $tab): void
+    {
+        $this->authorizeInventory();
+        if (in_array($tab, ['info', 'images', 'legal', 'history'], true)) $this->detailTab = $tab;
     }
 
     public function closeListing(): void
@@ -277,12 +285,35 @@ class InventoryDesk extends Component
             if (! ($direct || $grant)) $this->contact = null;
         }
 
+        $scope = $this->inventoryQuery();
+        $stats = [
+            'total' => (clone $scope)->count(),
+            'active' => (clone $scope)->where('is_sold', false)->count(),
+            'sold' => (clone $scope)->where('is_sold', true)->count(),
+            'rent' => (clone $scope)->whereIn('type', ['rent', 'Cho thuê'])->count(),
+        ];
+        // Milestones and change requests only; viewing logs and owner contact never appear in the history tab.
+        $history = collect();
+        if ($selectedListing) {
+            $workflow = $selectedListing->novaWorkflow()->first();
+            foreach ([['submitted_at', 'Nguồn được gửi vào hệ thống'], ['verified_at', 'Chuyên gia xác minh hồ sơ'], ['approved_at', 'Admin duyệt vào kho sản phẩm']] as [$column, $label]) {
+                if ($workflow?->{$column}) $history->push(['at' => $workflow->{$column}, 'label' => $label, 'note' => null, 'tone' => 'ok']);
+            }
+            $valuation = $selectedListing->novaValuations->first();
+            if ($valuation?->reviewed_at) $history->push(['at' => $valuation->reviewed_at, 'label' => 'Giá cuối được duyệt', 'note' => number_format((float) $valuation->amount, 0, ',', '.') . ' đ', 'tone' => 'ok']);
+            NovaListingChangeRequest::query()->with('requester:id,name')->where('listing_id', $selectedListing->id)->latest()->limit(10)->get()->each(function ($change) use ($history): void {
+                $label = ['pending' => 'Đề xuất chỉnh sửa đang chờ duyệt', 'approved' => 'Đề xuất chỉnh sửa được duyệt', 'rejected' => 'Đề xuất chỉnh sửa bị từ chối'][$change->status] ?? 'Đề xuất chỉnh sửa';
+                $history->push(['at' => $change->reviewed_at ?? $change->created_at, 'label' => $label, 'note' => 'Bởi ' . ($change->requester?->name ?? '—') . ($change->review_note ? ' · ' . $change->review_note : ''), 'tone' => $change->status === 'rejected' ? 'warn' : ($change->status === 'pending' ? 'wait' : 'ok')]);
+            });
+            $history = $history->sortByDesc('at')->values();
+        }
+
         $provinces = $this->inventoryQuery()->whereNotNull('province_name')->distinct()->orderBy('province_name')->pluck('province_name');
         $pendingChanges = auth()->user()->hasNovaRole(['admin'])
             ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
             : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess', 'stats', 'history'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 

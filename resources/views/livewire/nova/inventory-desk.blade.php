@@ -14,31 +14,31 @@
             @empty <p class="text-sm text-slate-500">Không có yêu cầu chỉnh sửa đang chờ.</p> @endforelse
         </section>
     @endif
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:p-5">
-        <div>
-            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C9A227]">Kho sản phẩm NOVA</p>
-            <h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Bất động sản đã duyệt</h2>
-            <p class="mt-1 text-xs text-slate-500">Sản phẩm đã xác minh, được Admin duyệt và có giá cuối; thông tin chủ nhà, địa chỉ chính xác và pháp lý nằm trong hồ sơ nguồn.</p>
-        </div>
-        <div class="mt-4 flex flex-wrap items-center gap-2 sm:mt-0 sm:ml-5 sm:shrink-0">
-            <span class="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-[#0f3d2e]"><span class="font-semibold">{{ $listings->total() }}</span> sản phẩm phù hợp</span>
-            <a href="{{ route('nova.marketing') }}" class="inline-flex min-h-11 items-center rounded-xl border border-[#0f3d2e] px-4 py-2 text-sm font-semibold text-[#0f3d2e]">Giỏ marketing</a>
-        </div>
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Thống kê kho sản phẩm">
+        @foreach([['Tổng sản phẩm', $stats['total'], 'from-emerald-50 to-teal-50 border-emerald-100', 'text-emerald-700'], ['Đang khai thác', $stats['active'], 'from-amber-50 to-yellow-50 border-amber-100', 'text-amber-700'], ['Đã giao dịch', $stats['sold'], 'from-sky-50 to-indigo-50 border-sky-100', 'text-sky-700'], ['Cho thuê', $stats['rent'], 'from-violet-50 to-fuchsia-50 border-violet-100', 'text-violet-700']] as [$label, $value, $tone, $ink])
+            <div class="flex items-center gap-3 rounded-2xl border bg-gradient-to-br p-4 shadow-sm {{ $tone }}"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/80 {{ $ink }}"><x-nova-icon name="icon-kho-bds" class="h-6 w-6"/></span><div><p class="text-xs text-slate-600">{{ $label }}</p><p class="text-2xl font-extrabold text-[#0f3d2e]">{{ $value }}</p></div></div>
+        @endforeach
     </section>
 
-    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-            <label class="sm:col-span-2 xl:col-span-2"><span class="sr-only">Tìm sản phẩm</span><input type="search" wire:model.live.debounce.350ms="search" placeholder="Tìm mã, tên, khu vực" class="w-full rounded-xl border-slate-300 text-sm"></label>
-            <select wire:model.live="propertyType" aria-label="Loại bất động sản" class="rounded-xl border-slate-300 text-sm"><option value="">Tất cả loại hình</option>@foreach(['Đất nền', 'Nhà phố', 'Căn hộ', 'Biệt thự', 'Mặt bằng'] as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach</select>
-            <select wire:model.live="transactionType" aria-label="Nhu cầu giao dịch" class="rounded-xl border-slate-300 text-sm"><option value="">Mua và thuê</option><option value="sale">Cần bán</option><option value="rent">Cho thuê</option></select>
-            <select wire:model.live="province" aria-label="Tỉnh thành" class="rounded-xl border-slate-300 text-sm"><option value="">Tất cả khu vực</option>@foreach($provinces as $name)<option value="{{ $name }}">{{ $name }}</option>@endforeach</select>
-            <select wire:model.live="availability" aria-label="Trạng thái khai thác" class="rounded-xl border-slate-300 text-sm"><option value="active">Đang khai thác</option><option value="sold">Đã giao dịch</option><option value="all">Tất cả trạng thái</option></select>
-            <label><span class="sr-only">Giá tối thiểu (VND)</span><input type="number" min="0" wire:model.live.debounce.400ms="minPrice" placeholder="Giá từ (VND)" class="w-full rounded-xl border-slate-300 text-sm"></label>
-            <label><span class="sr-only">Giá tối đa (VND)</span><input type="number" min="0" wire:model.live.debounce.400ms="maxPrice" placeholder="Giá đến (VND)" class="w-full rounded-xl border-slate-300 text-sm"></label>
-            <button type="button" wire:click="clearFilters" class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Xóa bộ lọc</button>
+    <section class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_auto_auto]">
+            <label class="relative sm:col-span-2 xl:col-span-1"><span class="sr-only">Tìm sản phẩm</span><x-nova-icon name="icon-tim-kiem" class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"/><input type="search" wire:model.live.debounce.350ms="search" placeholder="Tìm mã, tên, khu vực" class="min-h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm"></label>
+            <select wire:model.live="propertyType" aria-label="Loại bất động sản" class="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tất cả loại hình</option>@foreach(['Đất nền', 'Nhà phố', 'Căn hộ', 'Biệt thự', 'Mặt bằng'] as $type)<option value="{{ $type }}">{{ $type }}</option>@endforeach</select>
+            <select wire:model.live="transactionType" aria-label="Nhu cầu giao dịch" class="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Mua và thuê</option><option value="sale">Cần bán</option><option value="rent">Cho thuê</option></select>
+            <select wire:model.live="province" aria-label="Tỉnh thành" class="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Tất cả khu vực</option>@foreach($provinces as $name)<option value="{{ $name }}">{{ $name }}</option>@endforeach</select>
+            <select wire:model.live="availability" aria-label="Trạng thái khai thác" class="min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="active">Đang khai thác</option><option value="sold">Đã giao dịch</option><option value="all">Tất cả trạng thái</option></select>
+            <button type="button" wire:click="clearFilters" class="min-h-11 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Xóa bộ lọc</button>
+            <a href="{{ route('nova.marketing') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0f6b45] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0f3d2e]">Giỏ marketing</a>
+            <div class="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-7">
+                <label><span class="sr-only">Giá tối thiểu (VND)</span><input type="number" min="0" wire:model.live.debounce.400ms="minPrice" placeholder="Giá từ (VND)" class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></label>
+                <label><span class="sr-only">Giá tối đa (VND)</span><input type="number" min="0" wire:model.live.debounce.400ms="maxPrice" placeholder="Giá đến (VND)" class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></label>
+            </div>
         </div>
+        <p class="mt-3 text-xs text-slate-500"><span class="font-semibold text-[#0f3d2e]">{{ $listings->total() }}</span> sản phẩm phù hợp · chỉ gồm sản phẩm đã xác minh, được Admin duyệt và có giá cuối.</p>
     </section>
 
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_31rem] xl:items-start">
+    <div class="min-w-0 space-y-4">
     @if($listings->isEmpty())
         <section class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
             <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-[#0f3d2e]"><x-nova-icon name="icon-kho-bds" class="h-7 w-7"/></div>
@@ -46,47 +46,77 @@
             <p class="mt-1 text-sm text-slate-500">Kho chỉ nhận sản phẩm đã xác minh, được duyệt và có giá cuối đã phê duyệt.</p>
         </section>
     @else
-        <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <section class="space-y-3" aria-label="Danh sách sản phẩm">
             @foreach($listings as $listing)
-                <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                    @if($listing->nova_preview_image)
-                        <img src="{{ $listing->nova_preview_image }}" alt="{{ $listing->title }}" loading="lazy" class="h-48 w-full bg-slate-100 object-cover">
-                    @else
-                        <div class="grid h-40 place-items-center bg-gradient-to-br from-emerald-50 to-slate-100 text-[#0f3d2e]"><x-nova-icon name="icon-kho-bds" class="h-12 w-12 opacity-50"/><span class="sr-only">Chưa có ảnh sản phẩm</span></div>
-                    @endif
-                    <div class="space-y-3 p-4 sm:p-5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#0f3d2e]">{{ $listing->type === 'rent' || $listing->type === 'Cho thuê' ? 'Cho thuê' : 'Cần bán' }}</span>
-                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{{ $listing->property_type }}</span>
-                            @if($listing->is_sold)<span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">Đã giao dịch</span>@endif
-                        </div>
-                        <div><h3 class="line-clamp-2 min-h-12 font-semibold leading-6 text-slate-900">{{ $listing->title }}</h3><p class="mt-1 text-xs text-slate-500">{{ $listing->code ?: 'SP-'.$listing->id }}</p></div>
-                        <p class="text-sm text-slate-600">{{ collect([$listing->ward_name, $listing->district_name, $listing->province_name])->filter()->join(', ') }}</p>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"><span>{{ number_format((float) $listing->area, 1, ',', '.') }} m² đất</span>@if($listing->front_width)<span>Ngang {{ number_format((float) $listing->front_width, 1, ',', '.') }} m</span>@endif@if($listing->bedrooms)<span>{{ $listing->bedrooms }} phòng ngủ</span>@endif</div>
-                        <div class="flex items-end justify-between gap-3 border-t border-slate-100 pt-3"><div><p class="text-[11px] text-slate-500">Giá cuối đã duyệt</p><p class="mt-0.5 text-lg font-bold text-[#0f3d2e]">{{ number_format((float) $listing->nova_approved_price, 0, ',', '.') }} đ</p></div><button type="button" wire:click="showListing({{ $listing->id }})" class="shrink-0 rounded-xl border border-[#0f3d2e] px-3 py-2 text-xs font-semibold text-[#0f3d2e] hover:bg-emerald-50">Chi tiết</button></div>
+                @php($isRent = in_array($listing->type, ['rent', 'Cho thuê'], true))
+                @php($photoCount = count((array) ($listing->images ?? [])))
+                @php($perSqm = (! $isRent && (float) $listing->area > 0 && $listing->nova_approved_price) ? $listing->nova_approved_price / (float) $listing->area / 1000000 : null)
+                <article class="group grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 rounded-2xl border bg-white p-2.5 shadow-sm transition hover:shadow-md sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4 sm:p-3 {{ $selectedListingId === $listing->id ? 'border-[#C9A227] ring-2 ring-[#C9A227]/40' : 'border-slate-200' }}">
+                    <button type="button" wire:click="showListing({{ $listing->id }})" class="relative block overflow-hidden rounded-xl bg-slate-100 text-left" aria-label="Xem chi tiết {{ $listing->title }}">
+                        @if($listing->nova_preview_image)<img src="{{ $listing->nova_preview_image }}" alt="" loading="lazy" class="h-full min-h-28 w-full object-cover sm:h-32">@else<span class="grid h-28 place-items-center bg-gradient-to-br from-emerald-50 to-slate-100 text-[#0f3d2e] sm:h-32"><x-nova-icon name="icon-kho-bds" class="h-9 w-9 opacity-50"/></span>@endif
+                        @if($listing->vip_tier)<span class="absolute left-2 top-2 rounded-md bg-[#0f6b45] px-2 py-0.5 text-[11px] font-bold text-white">Nổi bật</span>@endif
+                        @if($photoCount)<span class="absolute bottom-2 right-2 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">{{ $photoCount }} ảnh</span>@endif
+                    </button>
+                    <div class="min-w-0 py-0.5">
+                        <div class="flex items-start justify-between gap-2"><h3 class="line-clamp-2 font-bold leading-5 text-slate-900 sm:text-lg sm:leading-6">{{ $listing->title }}</h3><span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold {{ $listing->is_sold ? 'bg-amber-100 text-amber-900' : ($isRent ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800') }}">{{ $listing->is_sold ? 'Đã giao dịch' : ($isRent ? 'Cho thuê' : 'Đang bán') }}</span></div>
+                        <p class="mt-1 truncate text-xs text-slate-500 sm:text-sm">{{ collect([$listing->ward_name, $listing->district_name, $listing->province_name])->filter()->join(', ') }} · {{ $listing->code ?: 'SP-'.$listing->id }}</p>
+                        <div class="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-700"><span class="rounded-md bg-slate-100 px-2 py-1">{{ $listing->property_type }}</span>@if($listing->bedrooms)<span class="rounded-md bg-slate-100 px-2 py-1">{{ $listing->bedrooms }} PN</span>@endif @if($listing->toilets)<span class="rounded-md bg-slate-100 px-2 py-1">{{ $listing->toilets }} WC</span>@endif<span class="rounded-md bg-slate-100 px-2 py-1">{{ number_format((float) $listing->area, 1, ',', '.') }} m²</span>@if($listing->front_width)<span class="rounded-md bg-slate-100 px-2 py-1">Ngang {{ number_format((float) $listing->front_width, 1, ',', '.') }} m</span>@endif</div>
+                        <div class="mt-2 flex items-end justify-between gap-3"><div><p class="text-lg font-extrabold text-[#0f6b45] sm:text-xl">{{ number_format((float) $listing->nova_approved_price, 0, ',', '.') }} đ</p>@if($perSqm)<p class="text-xs text-slate-500">({{ number_format($perSqm, 1, ',', '.') }} tr/m²)</p>@endif</div><button type="button" wire:click="showListing({{ $listing->id }})" class="shrink-0 rounded-xl border border-[#0f3d2e] px-3 py-2 text-xs font-semibold text-[#0f3d2e] hover:bg-emerald-50">Chi tiết</button></div>
                     </div>
                 </article>
             @endforeach
         </section>
         <div class="rounded-2xl border border-slate-200 bg-white p-4">{{ $listings->links() }}</div>
     @endif
+    </div>
+
+    @unless($selectedListing)
+        <aside class="hidden rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-16 text-center xl:block" aria-label="Chi tiết sản phẩm"><div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-[#0f3d2e]"><x-nova-icon name="icon-kho-bds" class="h-7 w-7"/></div><h3 class="mt-4 font-semibold text-slate-900">Chọn một sản phẩm</h3><p class="mt-1 text-sm text-slate-500">Bấm vào sản phẩm bên trái để xem ảnh, thông tin chi tiết, pháp lý và lịch sử.</p></aside>
+    @endunless
 
     @if($selectedListing)
-        <div class="fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="inventory-detail-title">
-            <section class="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
-                <header class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-100 bg-white/95 p-4 backdrop-blur sm:p-6"><div><p class="text-xs font-bold uppercase tracking-wider text-[#C9A227]">{{ $selectedListing->code ?: 'SP-'.$selectedListing->id }}</p><h2 id="inventory-detail-title" class="mt-1 text-xl font-semibold text-[#0f3d2e]">{{ $selectedListing->title }}</h2></div><button type="button" wire:click="closeListing" aria-label="Đóng chi tiết" class="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl text-slate-500 hover:bg-slate-100">&times;</button></header>
-                <div class="space-y-6 p-4 sm:p-6">
-                    @if($selectedImages->isNotEmpty())<div class="grid gap-3 sm:grid-cols-2">@foreach($selectedImages as $image)<img src="{{ $image }}" alt="Ảnh {{ $selectedListing->title }} {{ $loop->iteration }}" loading="lazy" class="max-h-80 w-full rounded-xl bg-slate-100 object-cover">@endforeach</div>@endif
-                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><div class="rounded-xl bg-emerald-50 p-4"><p class="text-xs text-slate-600">Giá cuối đã duyệt</p><p class="mt-1 text-xl font-bold text-[#0f3d2e]">{{ number_format((float) $selectedListing->nova_approved_price, 0, ',', '.') }} đ</p></div><div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Khu vực</p><p class="mt-1 font-medium text-slate-800">{{ collect([$selectedListing->ward_name, $selectedListing->district_name, $selectedListing->province_name])->filter()->join(', ') }}</p></div><div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Loại hình · diện tích đất</p><p class="mt-1 font-medium text-slate-800">{{ $selectedListing->property_type }}{{ $selectedListing->novaWorkflow?->land_type ? ' · '.$selectedListing->novaWorkflow->land_type : '' }} · {{ number_format((float) $selectedListing->area, 1, ',', '.') }} m²</p></div>@if($selectedListing->novaWorkflow?->construction_area)<div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Diện tích xây dựng</p><p class="mt-1 font-medium text-slate-800">{{ number_format((float) $selectedListing->novaWorkflow->construction_area, 1, ',', '.') }} m²</p></div>@endif@if($selectedListing->novaWorkflow?->usable_area)<div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Tổng diện tích sử dụng</p><p class="mt-1 font-medium text-slate-800">{{ number_format((float) $selectedListing->novaWorkflow->usable_area, 1, ',', '.') }} m²</p></div>@endif@if($selectedListing->front_width)<div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Ngang mặt tiền</p><p class="mt-1 font-medium text-slate-800">{{ number_format((float) $selectedListing->front_width, 1, ',', '.') }} m</p></div>@endif</div>
-                    @if($selectedListing->description)<section><h3 class="font-semibold text-slate-800">Mô tả</h3><p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $selectedListing->description }}</p></section>@endif
-                    @php($pendingForListing = \App\Models\NovaListingChangeRequest::query()->where('listing_id', $selectedListing->id)->where('status', 'pending')->exists())
-                    @if($canProposeChange)
-                        @if(! $pendingForListing)<button type="button" wire:click="openChangeRequest" class="rounded-xl bg-[#0f3d2e] px-4 py-2.5 text-sm font-semibold text-white">Đề xuất chỉnh sửa</button>@else<p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Đề xuất chỉnh sửa đang chờ Admin duyệt.</p>@endif
-                    @endif
-                    @if($changeError)<p class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $changeError }}</p>@endif
+        @php($selRent = in_array($selectedListing->type, ['rent', 'Cho thuê'], true))
+        @php($selPerSqm = (! $selRent && (float) $selectedListing->area > 0 && $selectedListing->nova_approved_price) ? $selectedListing->nova_approved_price / (float) $selectedListing->area / 1000000 : null)
+        @php($specs = array_filter([['PN', $selectedListing->bedrooms], ['WC', $selectedListing->toilets], ['m²', $selectedListing->area ? number_format((float) $selectedListing->area, 1, ',', '.') : null], ['Hướng', $selectedListing->direction], ['Tầng', $selectedListing->floors], ['Ngang (m)', $selectedListing->front_width ? number_format((float) $selectedListing->front_width, 1, ',', '.') : null]], fn ($spec) => filled($spec[1])))
+        <div class="fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5 xl:static xl:z-auto xl:block xl:overflow-visible xl:bg-transparent xl:p-0" role="dialog" aria-modal="true" aria-labelledby="inventory-detail-title">
+            <section class="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:max-w-none xl:border xl:border-slate-200 xl:shadow-sm">
+                <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:px-5"><div class="min-w-0"><p class="text-[11px] font-bold uppercase tracking-wider text-[#C9A227]">{{ $selectedListing->code ?: 'SP-'.$selectedListing->id }}</p><h2 id="inventory-detail-title" class="truncate text-base font-bold text-[#0f3d2e]">{{ $selectedListing->title }}</h2></div><button type="button" wire:click="closeListing" aria-label="Đóng chi tiết" class="grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl text-slate-500 hover:bg-slate-100">&times;</button></header>
+                <div role="tablist" aria-label="Chi tiết sản phẩm" class="flex gap-1.5 overflow-x-auto bg-emerald-50/50 px-3 py-2.5 sm:px-4">
+                    @foreach(['info' => 'Thông tin chi tiết', 'images' => 'Hình ảnh ('.$selectedImages->count().')', 'legal' => 'Pháp lý', 'history' => 'Lịch sử'] as $tabKey => $tabLabel)
+                        <button type="button" role="tab" aria-selected="{{ $detailTab === $tabKey ? 'true' : 'false' }}" wire:click="setDetailTab('{{ $tabKey }}')" class="min-h-10 shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition {{ $detailTab === $tabKey ? 'bg-[#0f6b45] text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-emerald-50' }}">{{ $tabLabel }}</button>
+                    @endforeach
+                </div>
+                <div class="space-y-5 p-4 sm:p-5">
+                    @if($detailTab === 'images')
+                        @if($selectedImages->isNotEmpty())<div class="grid gap-3 sm:grid-cols-2">@foreach($selectedImages as $image)<img src="{{ $image }}" alt="Ảnh {{ $selectedListing->title }} {{ $loop->iteration }}" loading="lazy" class="h-52 w-full rounded-xl bg-slate-100 object-cover">@endforeach</div>@else<p class="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Sản phẩm này chưa có ảnh.</p>@endif
+                    @elseif($detailTab === 'legal')
+                        <section class="space-y-3"><div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Tình trạng pháp lý</p><p class="mt-1 text-lg font-bold text-[#0f3d2e]">{{ $selectedListing->novaWorkflow?->legal_status ?: 'Chưa ghi nhận' }}</p></div><p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Đây là tình trạng do người lấy nguồn khai báo và đã qua xác minh hồ sơ. Giấy tờ gốc và ghi chú pháp lý chi tiết chỉ xem trong luồng nghiệp vụ được phân quyền.</p></section>
+                    @elseif($detailTab === 'history')
+                        @if($history->isEmpty())<p class="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">Chưa có mốc nào được ghi nhận.</p>@else
+                            <ol class="relative space-y-4 border-l-2 border-emerald-100 pl-5">@foreach($history as $event)<li class="relative"><span class="absolute -left-[1.6rem] top-1 h-3 w-3 rounded-full ring-4 ring-white {{ $event['tone'] === 'warn' ? 'bg-red-400' : ($event['tone'] === 'wait' ? 'bg-amber-400' : 'bg-[#0f6b45]') }}"></span><p class="text-sm font-semibold text-slate-900">{{ $event['label'] }}</p>@if($event['note'])<p class="text-xs text-slate-600">{{ $event['note'] }}</p>@endif<p class="text-xs text-slate-400">{{ $event['at']?->format('H:i d/m/Y') }}</p></li>@endforeach</ol>
+                        @endif
+                    @else
+                        <div x-data="{ i: 0, n: {{ $selectedImages->count() }} }" class="relative overflow-hidden rounded-xl bg-slate-100">
+                            @if($selectedImages->isNotEmpty())
+                                @foreach($selectedImages as $image)<img x-show="i === {{ $loop->index }}" @if(! $loop->first) x-cloak @endif src="{{ $image }}" alt="Ảnh {{ $selectedListing->title }} {{ $loop->iteration }}" class="h-56 w-full object-cover sm:h-72">@endforeach
+                                @if($selectedImages->count() > 1)<div class="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-white/90 px-2 py-1 text-sm font-semibold shadow"><button type="button" @click="i = (i - 1 + n) % n" aria-label="Ảnh trước" class="grid h-7 w-7 place-items-center rounded-full hover:bg-slate-100">‹</button><span x-text="(i + 1) + '/' + n"></span><button type="button" @click="i = (i + 1) % n" aria-label="Ảnh sau" class="grid h-7 w-7 place-items-center rounded-full hover:bg-slate-100">›</button></div>@endif
+                            @else<div class="grid h-48 place-items-center text-sm text-slate-500">Chưa có ảnh sản phẩm</div>@endif
+                        </div>
+                        <div><div class="flex items-start justify-between gap-3"><h3 class="text-xl font-extrabold leading-7 text-[#0f3d2e]">{{ $selectedListing->title }}</h3><span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold {{ $selectedListing->is_sold ? 'bg-amber-100 text-amber-900' : ($selRent ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800') }}">{{ $selectedListing->is_sold ? 'Đã giao dịch' : ($selRent ? 'Cho thuê' : 'Đang bán') }}</span></div><p class="mt-1 text-sm text-slate-600">{{ collect([$selectedListing->ward_name, $selectedListing->district_name, $selectedListing->province_name])->filter()->join(', ') }}</p></div>
+                        @if(count($specs))<dl class="flex flex-wrap gap-2">@foreach($specs as [$specLabel, $specValue])<div class="min-w-[4.5rem] flex-1 rounded-xl bg-slate-50 px-3 py-2 text-center"><dd class="font-bold text-slate-900">{{ $specValue }}</dd><dt class="text-[11px] text-slate-500">{{ $specLabel }}</dt></div>@endforeach</dl>@endif
+                        <div class="flex flex-wrap items-end gap-x-3"><p class="text-2xl font-extrabold text-[#0f6b45]">{{ number_format((float) $selectedListing->nova_approved_price, 0, ',', '.') }} đ</p>@if($selPerSqm)<p class="text-sm text-slate-500">({{ number_format($selPerSqm, 1, ',', '.') }} tr/m²)</p>@endif<p class="w-full text-[11px] text-slate-500">Giá cuối đã duyệt</p></div>
+                        <div class="grid grid-cols-2 gap-3"><button type="button" x-data @click="document.getElementById('owner-contact')?.scrollIntoView({ behavior: 'smooth', block: 'center' })" class="min-h-11 rounded-xl bg-[#0f6b45] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#0f3d2e]">Liên hệ chủ nhà</button><a href="{{ route('nova.marketing') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-[#C9A227] to-[#E3C565] px-4 py-2.5 text-sm font-bold text-[#0f3d2e] shadow-sm">Giỏ marketing</a></div>
+                        <div class="grid gap-3 sm:grid-cols-2"><div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Loại hình</p><p class="mt-0.5 text-sm font-medium text-slate-800">{{ $selectedListing->property_type }}{{ $selectedListing->novaWorkflow?->land_type ? ' · '.$selectedListing->novaWorkflow->land_type : '' }}</p></div>@if($selectedListing->novaWorkflow?->construction_area)<div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Diện tích xây dựng</p><p class="mt-0.5 text-sm font-medium text-slate-800">{{ number_format((float) $selectedListing->novaWorkflow->construction_area, 1, ',', '.') }} m²</p></div>@endif @if($selectedListing->novaWorkflow?->usable_area)<div class="rounded-xl bg-slate-50 p-3"><p class="text-xs text-slate-500">Tổng diện tích sử dụng</p><p class="mt-0.5 text-sm font-medium text-slate-800">{{ number_format((float) $selectedListing->novaWorkflow->usable_area, 1, ',', '.') }} m²</p></div>@endif</div>
+                        @if($selectedListing->description)<section><h3 class="font-semibold text-slate-800">Mô tả</h3><p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">{{ $selectedListing->description }}</p></section>@endif
+                        @php($pendingForListing = \App\Models\NovaListingChangeRequest::query()->where('listing_id', $selectedListing->id)->where('status', 'pending')->exists())
+                        @if($canProposeChange)
+                            @if(! $pendingForListing)<button type="button" wire:click="openChangeRequest" class="rounded-xl bg-[#0f3d2e] px-4 py-2.5 text-sm font-semibold text-white">Đề xuất chỉnh sửa</button>@else<p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Đề xuất chỉnh sửa đang chờ Admin duyệt.</p>@endif
+                        @endif
+                        @if($changeError)<p class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $changeError }}</p>@endif
+
                     @if($contactAccess)
                         @php($ownerContactState = $contactAccess['state'])
-                        <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4" aria-labelledby="owner-contact-title">
+                        <section id="owner-contact" class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4" aria-labelledby="owner-contact-title">
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div><h3 id="owner-contact-title" class="flex items-center gap-2 font-semibold text-[#0f3d2e]"><x-nova-icon name="icon-bao-mat" class="h-5 w-5"/>Thông tin chủ nhà · được bảo vệ</h3><p class="mt-1 text-xs text-slate-600">Mỗi lần xem đều được ghi nhật ký. Quyền xem có thời hạn và tự hết hạn.</p></div>
                                 @if($ownerContactState === 'direct')<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Bạn có quyền xem</span>
@@ -115,11 +145,13 @@
                             @if($accessError)<p role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $accessError }}</p>@endif
                         </section>
                     @endif
-                    <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Thông tin liên hệ chủ nhà, địa chỉ chính xác và hồ sơ pháp lý chi tiết chỉ xem trong luồng nghiệp vụ được phân quyền.</p>
+                        <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Thông tin liên hệ chủ nhà, địa chỉ chính xác và hồ sơ pháp lý chi tiết chỉ xem trong luồng nghiệp vụ được phân quyền.</p>
+                    @endif
                 </div>
             </section>
         </div>
     @endif
+    </div>
     @if($selectedListing && $showChangeRequest)
         <div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="change-request-title">
             <section class="w-full max-w-3xl rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6">

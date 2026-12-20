@@ -398,3 +398,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Look: banner header, pill stepper, chips for transaction and property type, live preview card (photos from the uploaded media, area/frontage/legal chips, asking price) and a short card describing what happens after submission. The preview never shows the exact address or owner contact. Nothing about commission is promised, and no "save draft" is offered because drafts do not exist yet.
 - Livewire note: each step section carries its own `wire:key`; without it DOM morphing reuses inputs between steps and `wire:model` stays bound to the previous step's property.
 - No schema change. Not built from the mockups: apartment fields (project, tower, unit), map picker, saved drafts, "save to customer contacts".
+
+## Inventory: list + detail split view (2026-12-21)
+
+- Based on the supplied desktop mockup "Căn hộ" (list on the left, detail panel on the right). The same layout is applied to the whole inventory (`/nova/inventory`), with the property-type filter covering apartments, houses, land, villas and premises; no separate apartment table was added.
+- List rows: photo with count, "Nổi bật" badge for `vip_tier`, status (Đang bán / Cho thuê / Đã giao dịch), location, bedrooms/WC/area chips, approved final price and price per m² (sale only). Top cards count the visible inventory scope: total, active, sold, for rent. Revenue and trend percentages from the mockup are intentionally not shown.
+- Detail panel (docked on wide screens, bottom sheet on mobile): tabs Thông tin chi tiết (image slider, specs, price, description, change proposal, protected owner contact), Hình ảnh, Pháp lý (status only) and Lịch sử (submission, verification, approval, final price, change requests). The history never lists who viewed the product or the owner contact. Selecting a product still writes `listing.inventory_viewed`, so nothing is auto-selected on load.
+- No schema change. Not built from the mockup: apartment fields (project, tower, unit code), share action, per-row actions menu.
