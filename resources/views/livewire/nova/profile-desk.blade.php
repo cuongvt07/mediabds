@@ -1,0 +1,73 @@
+@php($initial = mb_strtoupper(mb_substr((string) collect(preg_split('/\s+/u', trim($user->name)))->last(), 0, 1)) ?: 'N')
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)] lg:items-center">
+            <div class="flex items-center gap-4">
+                <span class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0f3d2e] to-[#1f7a56] text-2xl font-bold text-[#E3C565] ring-4 ring-emerald-100" aria-hidden="true">{{ $initial }}</span>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2"><h2 class="truncate text-xl font-bold text-[#0f3d2e]">{{ $user->name }}</h2><span class="rounded-full bg-[#0f3d2e] px-2.5 py-0.5 text-xs font-semibold text-white">{{ $roleLabel }}</span></div>
+                    <p class="mt-1 text-sm text-slate-600">Mã nhân sự <span class="font-semibold text-slate-800">{{ $profile->staff_code }}</span></p>
+                    @if($relationship?->manager)<p class="mt-0.5 text-sm text-slate-600">Quản lý trực tiếp: <span class="font-medium text-slate-800">{{ $relationship->manager->name }}</span></p>@endif
+                    <p class="mt-0.5 text-xs text-slate-500">Tham gia từ {{ ($profile->activated_at ?? $profile->created_at)?->format('d/m/Y') }}</p>
+                </div>
+            </div>
+            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                @foreach([['Nguồn đã nộp', $stats['submitted'], 'bg-emerald-50 text-emerald-900'], ['Đã duyệt vào kho', $stats['admitted'], 'bg-amber-50 text-amber-900'], ['Khách phụ trách', $stats['customers'], 'bg-sky-50 text-sky-900'], ['Việc đang mở', $stats['openTasks'], 'bg-violet-50 text-violet-900']] as [$label, $value, $tone])
+                    <div class="rounded-xl p-3 {{ $tone }}"><dt class="text-xs">{{ $label }}</dt><dd class="mt-1 text-2xl font-bold">{{ number_format($value) }}</dd></div>
+                @endforeach
+            </dl>
+        </div>
+    </section>
+
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Hồ sơ cá nhân">
+                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập'] as $key => $label)
+                    <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</button>
+                @endforeach
+            </div>
+            <div class="p-4 sm:p-5">
+                @if($tab === 'info')
+                    <dl class="divide-y divide-slate-100 text-sm">
+                        @foreach([['Họ và tên', $user->name], ['Số điện thoại', $user->phone ?: 'Chưa cập nhật'], ['Email', $user->email ?: 'Chưa cập nhật'], ['Vai trò', $roleLabel], ['Mã nhân sự', $profile->staff_code], ['Trạng thái', $profile->status === 'active' ? 'Đang hoạt động' : $profile->status]] as [$label, $value])
+                            <div class="flex items-center justify-between gap-4 py-3"><dt class="text-slate-500">{{ $label }}</dt><dd class="text-right font-medium text-slate-900">{{ $value }}</dd></div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Thay đổi họ tên, vai trò hoặc quản lý do Admin thực hiện trong mục Nhân sự để giữ lịch sử tổ chức.</p>
+                @elseif($tab === 'activity')
+                    @if($activity->isEmpty())<p class="py-8 text-center text-sm text-slate-500">Chưa có hoạt động nào được ghi nhận.</p>
+                    @else
+                        <ol class="space-y-3">
+                            @foreach($activity as $log)
+                                <li class="flex items-start gap-3 rounded-xl bg-slate-50 p-3"><span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true"></span><div class="min-w-0"><p class="text-sm font-medium text-slate-900">{{ $eventLabels[$log->event] ?? 'Thao tác trong NOVA' }}</p><p class="text-xs text-slate-500">{{ $log->created_at->format('H:i d/m/Y') }}@if($log->reason) · {{ \Illuminate\Support\Str::limit($log->reason, 80) }}@endif</p></div></li>
+                            @endforeach
+                        </ol>
+                        <p class="mt-3 text-xs text-slate-500">Hiển thị 25 thao tác gần nhất của riêng bạn.</p>
+                    @endif
+                @else
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><p class="text-sm font-semibold text-[#0f3d2e]">Phạm vi dữ liệu của vai trò {{ $roleLabel }}</p><p class="mt-1 text-sm text-slate-700">{{ $roleScope }}</p></div>
+                    <h3 class="mt-4 text-sm font-semibold text-slate-800">Yêu cầu xem thông tin chủ nhà của bạn</h3>
+                    @if($grants->isEmpty())<p class="mt-2 text-sm text-slate-500">Bạn chưa gửi yêu cầu nào. Xin quyền tại chi tiết sản phẩm trong Kho bất động sản.</p>
+                    @else
+                        <ul class="mt-2 divide-y divide-slate-100">
+                            @foreach($grants as $grant)
+                                @php($state = $grant->displayState())
+                                <li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><div><p class="font-medium text-slate-900">{{ $grant->listing?->code ?: 'SP-'.$grant->listing_id }}</p><p class="text-xs text-slate-500">{{ $grant->created_at->format('H:i d/m/Y') }}{{ $grant->expires_at && $state === 'active' ? ' · hết hạn '.$grant->expires_at->format('H:i d/m') : '' }}</p></div><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ ['pending' => 'bg-amber-100 text-amber-900', 'active' => 'bg-emerald-100 text-emerald-800', 'expired' => 'bg-slate-100 text-slate-600', 'revoked' => 'bg-red-100 text-red-800', 'rejected' => 'bg-red-100 text-red-800', 'cancelled' => 'bg-slate-100 text-slate-600'][$state] ?? 'bg-slate-100 text-slate-600' }}">{{ ['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'expired' => 'Đã hết hạn', 'revoked' => 'Đã thu hồi', 'rejected' => 'Đã từ chối', 'cancelled' => 'Đã hủy'][$state] ?? $state }}</span></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                @endif
+            </div>
+        </div>
+
+        <aside class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Thao tác nhanh">
+            <h3 class="font-semibold text-[#0f3d2e]">Thao tác nhanh</h3>
+            <div class="mt-3 grid gap-2">
+                @if(auth()->user()->hasNovaRole(['admin', 'team_lead_ctv', 'ctv', 'team_lead_expert', 'expert']))<a href="{{ route('nova.listings') }}" class="flex min-h-11 items-center justify-center rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Nộp nguồn hàng</a>@endif
+                <a href="{{ route('nova.customers') }}" class="flex min-h-11 items-center justify-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white">Khách hàng của tôi</a>
+                <a href="{{ route('nova.tasks') }}" class="flex min-h-11 items-center justify-center rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white">Công việc & lịch hẹn</a>
+                <a href="{{ route('nova.reports') }}" class="flex min-h-11 items-center justify-center rounded-xl border border-[#0f3d2e] px-4 py-2 text-sm font-semibold text-[#0f3d2e]">Báo cáo điều hành</a>
+            </div>
+        </aside>
+    </section>
+</div>

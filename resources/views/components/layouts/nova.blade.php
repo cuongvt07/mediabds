@@ -46,6 +46,10 @@
                     ['label' => 'Thông báo', 'route' => 'nova.notifications', 'icon' => 'icon-thong-bao'],
                     ['label' => 'Marketing', 'route' => 'nova.marketing', 'icon' => 'icon-ai-marketing'],
                 ]],
+                ['id' => 'me', 'label' => 'Cá nhân & đội nhóm', 'icon' => 'icon-nhan-su', 'items' => [
+                    ['label' => 'Hồ sơ cá nhân', 'route' => 'nova.profile', 'icon' => 'icon-nhan-su'],
+                    ['label' => 'Đội nhóm', 'route' => 'nova.team', 'icon' => 'icon-nhan-su'],
+                ]],
                 ['id' => 'admin', 'label' => 'Quản trị & báo cáo', 'icon' => 'icon-bao-cao', 'items' => [
                     ['label' => 'Nhân sự', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.staff' : null, 'icon' => 'icon-nhan-su'],
                     ['label' => 'Giao dịch', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.transactions' : null, 'icon' => 'icon-hoa-hong-tai-chinh'],

@@ -385,3 +385,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - A grant is per person and per product, expires on its own and is rechecked on every render, so expiry and revocation hide the number immediately. The number is only returned after an explicit "Hiện thông tin liên hệ" action; a forged Livewire call without a grant returns nothing and writes `access.contact_denied`.
 - Audit events: `access.requested`, `access.approved`, `access.rejected`, `access.cancelled`, `access.revoked`, `access.contact_viewed`, `access.contact_denied`. Requesters and Admins receive in-app notifications (non-task notifications now render normally in the notification desk).
 - New table `nova_access_requests` (request and resulting grant in one row, never deleted). Not yet built from the specification: DENY rules, session management, security alerts, policy versioning, document-original access.
+
+## Personal profile and team pages (2026-12-21)
+
+- Based on the supplied desktop mockups (personal profile, team). `/nova/profile` (every active NOVA role): identity and role, direct manager, own counters (sources submitted, approved into inventory, assigned customers, open tasks), tabs for personal information, own recent actions (from the audit log) and access (role data scope plus own owner-contact requests), and quick actions.
+- `/nova/team`: Admin sees every team lead's tree, a team lead sees the direct team with member counters and a ranking by products admitted to inventory, any other role sees only the people in their own team with no counters. No revenue or commission is shown; those stay paused until the commission split is approved.
+- No schema change. Not built from the mockups: apartment-specific intake fields (project, tower, unit), avatar upload, KPI and commission panels.
