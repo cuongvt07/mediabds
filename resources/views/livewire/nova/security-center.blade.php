@@ -1,0 +1,90 @@
+<div class="nova-mobile-usable mx-auto max-w-7xl space-y-4 p-4 sm:p-6 lg:p-8">
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-medium text-[#C9A227]">Bảo mật · Quyền truy cập dữ liệu nhạy cảm</p>
+        <h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Trung tâm bảo mật</h2>
+        <p class="mt-1 text-xs text-slate-500">Duyệt yêu cầu xem thông tin chủ nhà, theo dõi quyền đang hiệu lực và thu hồi khi cần. Người gửi không thể tự duyệt yêu cầu của mình.</p>
+    </section>
+
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Tổng quan bảo mật">
+        @foreach([
+            ['Chờ duyệt', $stats['pending'], $stats['pending'] > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'],
+            ['Quyền đang hiệu lực', $stats['active'], 'border-emerald-200 bg-emerald-50 text-emerald-900'],
+            ['Sắp hết hạn (≤ 1 giờ)', $stats['expiring'], 'border-slate-200 bg-white text-slate-700'],
+            ['Lượt xem liên hệ 24 giờ', $stats['views24h'], 'border-slate-200 bg-white text-slate-700'],
+            ['Truy cập bị chặn 24 giờ', $stats['denied24h'], $stats['denied24h'] > 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-700'],
+        ] as [$label, $value, $tone])
+            <article class="rounded-2xl border p-4 {{ $tone }}"><p class="text-xs">{{ $label }}</p><p class="mt-1 text-2xl font-bold">{{ number_format($value) }}</p></article>
+        @endforeach
+    </section>
+
+    @if($message)<p role="status" class="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{{ $message }}</p>@endif
+    @if($error)<p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ $error }}</p>@endif
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử'] as $key => $label)
+                <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
+            @endforeach
+        </div>
+
+        @if($rows->isEmpty())
+            <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">{{ ['pending' => 'Không có yêu cầu nào đang chờ duyệt', 'active' => 'Chưa có quyền nào đang hiệu lực', 'history' => 'Chưa có lịch sử xử lý'][$tab] }}</p><p class="mt-1 text-sm text-slate-500">Yêu cầu mới xuất hiện khi nhân sự xin xem thông tin chủ nhà ở Kho bất động sản.</p></div>
+        @else
+            <div class="divide-y divide-slate-100">
+                @foreach($rows as $row)
+                    @php($state = $row->displayState())
+                    <article class="space-y-3 p-4 sm:p-5">
+                        <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-semibold text-slate-900">{{ $row->requester?->name ?: 'Nhân sự đã xóa' }}</h3>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{{ $row->listing?->code ?: 'SP-'.$row->listing_id }}</span>
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ ['pending' => 'bg-amber-100 text-amber-900', 'active' => 'bg-emerald-100 text-emerald-800', 'expired' => 'bg-slate-100 text-slate-600', 'revoked' => 'bg-red-100 text-red-800', 'rejected' => 'bg-red-100 text-red-800', 'cancelled' => 'bg-slate-100 text-slate-600'][$state] ?? 'bg-slate-100 text-slate-600' }}">{{ ['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'expired' => 'Đã hết hạn', 'revoked' => 'Đã thu hồi', 'rejected' => 'Đã từ chối', 'cancelled' => 'Người gửi đã hủy'][$state] ?? $state }}</span>
+                                </div>
+                                <p class="mt-1 text-sm text-slate-600">{{ $row->listing?->title }}</p>
+                                <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
+                                    <div><dt class="inline font-medium">Mục đích: </dt><dd class="inline">{{ \App\Services\NovaAccessService::PURPOSES[$row->purpose] ?? $row->purpose }}</dd></div>
+                                    <div><dt class="inline font-medium">Thời hạn xin: </dt><dd class="inline">{{ \App\Services\NovaAccessService::DURATIONS[$row->duration_minutes] ?? $row->duration_minutes.' phút' }}</dd></div>
+                                    <div><dt class="inline font-medium">Gửi lúc: </dt><dd class="inline">{{ $row->created_at->format('H:i d/m/Y') }}</dd></div>
+                                    @if($row->expires_at)<div><dt class="inline font-medium">Hết hạn: </dt><dd class="inline">{{ $row->expires_at->format('H:i d/m/Y') }}</dd></div>@endif
+                                    @if($row->reviewer)<div><dt class="inline font-medium">Người xử lý: </dt><dd class="inline">{{ $row->reviewer->name }}</dd></div>@endif
+                                </dl>
+                                <p class="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700"><span class="font-medium">Lý do: </span>{{ $row->reason }}</p>
+                                @if($row->review_note)<p class="mt-1 text-xs text-slate-500">Ghi chú xử lý: {{ $row->review_note }}</p>@endif
+                                @if($row->revoked_at)<p class="mt-1 text-xs text-red-700">Thu hồi {{ $row->revoked_at->format('H:i d/m/Y') }}{{ $row->revoker ? ' bởi '.$row->revoker->name : '' }}: {{ $row->revoke_reason }}</p>@endif
+                            </div>
+                            @if(in_array($state, ['pending', 'active'], true) && $actingOn !== $row->id)
+                                <div class="flex shrink-0 flex-wrap gap-2">
+                                    @if($state === 'pending')
+                                        @if((int) $row->requester_id === (int) auth()->id())
+                                            <span class="rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-600">Yêu cầu của chính bạn</span>
+                                        @else
+                                            <button type="button" wire:click="startAction({{ $row->id }})" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Xử lý</button>
+                                        @endif
+                                    @else
+                                        <button type="button" wire:click="startAction({{ $row->id }})" class="min-h-11 rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Thu hồi</button>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                        @if($actingOn === $row->id)
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <label class="block text-sm font-medium">{{ $state === 'active' ? 'Lý do thu hồi (bắt buộc)' : 'Ghi chú xử lý (bắt buộc khi từ chối)' }}<textarea wire:model="note" rows="2" maxlength="1000" class="mt-1 w-full rounded-xl border-slate-300 text-sm"></textarea></label>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    @if($state === 'pending')
+                                        <button type="button" wire:click="decide({{ $row->id }}, 'approve')" wire:loading.attr="disabled" wire:confirm="Duyệt cấp quyền xem thông tin chủ nhà cho {{ $row->requester?->name }}?" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Duyệt</button>
+                                        <button type="button" wire:click="decide({{ $row->id }}, 'reject')" wire:loading.attr="disabled" class="min-h-11 rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">Từ chối</button>
+                                    @else
+                                        <button type="button" wire:click="decide({{ $row->id }}, 'revoke')" wire:loading.attr="disabled" wire:confirm="Thu hồi quyền xem ngay lập tức?" class="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">Thu hồi ngay</button>
+                                    @endif
+                                    <button type="button" wire:click="cancelAction" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Đóng</button>
+                                </div>
+                            </div>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+            <div class="border-t border-slate-100 p-4">{{ $rows->links() }}</div>
+        @endif
+    </section>
+</div>

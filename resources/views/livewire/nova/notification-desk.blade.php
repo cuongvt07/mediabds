@@ -26,7 +26,7 @@
                 @foreach($notifications as $notification)
                     <article class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center {{ $notification->read_at ? 'bg-white' : 'bg-emerald-50/40' }}">
                         <div class="min-w-0">
-                            @if($notification->task_accessible)
+                            @if($notification->content_visible)
                                 <div class="flex flex-wrap items-center gap-2"><h4 class="font-semibold text-slate-900">{{ $notification->title }}</h4>@if(!$notification->read_at)<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Mới</span>@endif</div>
                                 <p class="mt-1 text-sm text-slate-600">{{ $notification->body }}</p>
                             @else
@@ -40,6 +40,7 @@
                         </div>
                         <div class="flex shrink-0 flex-wrap gap-2">
                             @if($notification->task_accessible && $notification->task?->status !== 'completed')<a href="{{ route('nova.tasks', ['task' => $notification->task_id]) }}" class="inline-flex min-h-11 items-center rounded-lg bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Mở công việc</a>@endif
+                            @if($notification->type === 'access_request' && auth()->user()->hasNovaRole(['admin']))<a href="{{ route('nova.security') }}" class="inline-flex min-h-11 items-center rounded-lg bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Mở Trung tâm bảo mật</a>@endif
                             @if(!$notification->read_at)<button wire:click="markRead({{ $notification->id }})" class="inline-flex min-h-11 items-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">Đánh dấu đã đọc</button>@endif
                         </div>
                     </article>

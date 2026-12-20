@@ -52,6 +52,9 @@ Route::get('/nova/reports', \App\Livewire\Nova\OperationsReport::class)
 Route::get('/nova/audit', \App\Livewire\Nova\AuditDesk::class)
     ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
     ->name('nova.audit');
+Route::get('/nova/security', \App\Livewire\Nova\SecurityCenter::class)
+    ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
+    ->name('nova.security');
 Route::get('/nova/transactions', \App\Livewire\Nova\TransactionDesk::class)
     ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
     ->name('nova.transactions');

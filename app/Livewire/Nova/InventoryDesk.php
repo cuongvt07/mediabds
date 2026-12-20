@@ -6,6 +6,7 @@ use App\Models\RealEstateListing;
 use App\Models\NovaListingChangeRequest;
 use App\Models\NovaAuditLog;
 use App\Models\NovaStaffRelationship;
+use App\Services\NovaAccessService;
 use App\Services\NovaListingChangeRequestService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,11 @@ class InventoryDesk extends Component
     public string $reviewNote = '';
     public string $changeMessage = '';
     public string $changeError = '';
+    public bool $showAccessRequest = false;
+    public array $accessForm = ['duration' => 240, 'purpose' => 'introduce_customer', 'reason' => ''];
+    public ?array $contact = null;
+    public string $accessMessage = '';
+    public string $accessError = '';
 
     public function mount(): void
     {
@@ -62,6 +68,7 @@ class InventoryDesk extends Component
         $this->selectedListingId = $this->inventoryQuery()->whereKey($listingId)->value('id');
         abort_if(! $this->selectedListingId, 404);
         $this->changeError = '';
+        $this->resetAccessState();
         $listing = $this->inventoryQuery()->whereKey($this->selectedListingId)->firstOrFail();
         NovaAuditLog::query()->create([
             'actor_user_id' => auth()->id(),
@@ -80,6 +87,77 @@ class InventoryDesk extends Component
         $this->authorizeInventory();
         $this->selectedListingId = null;
         $this->showChangeRequest = false;
+        $this->resetAccessState();
+    }
+
+    private function resetAccessState(): void
+    {
+        $this->showAccessRequest = false;
+        $this->contact = null;
+        $this->accessMessage = '';
+        $this->accessError = '';
+        $this->accessForm = ['duration' => 240, 'purpose' => 'introduce_customer', 'reason' => ''];
+    }
+
+    public function openAccessRequest(): void
+    {
+        $this->authorizeInventory();
+        abort_unless($this->selectedListingId, 404);
+        $this->resetValidation();
+        $this->accessError = '';
+        $this->showAccessRequest = true;
+    }
+
+    public function submitAccessRequest(NovaAccessService $service): void
+    {
+        $this->authorizeInventory();
+        abort_unless($this->selectedListingId, 404);
+        $this->validate([
+            'accessForm.duration' => ['required', 'integer', 'in:' . implode(',', array_keys(NovaAccessService::DURATIONS))],
+            'accessForm.purpose' => ['required', 'in:' . implode(',', array_keys(NovaAccessService::PURPOSES))],
+            'accessForm.reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'accessForm.duration.required' => 'Vui lòng chọn thời hạn xem.', 'accessForm.duration.integer' => 'Thời hạn xem không hợp lệ.', 'accessForm.duration.in' => 'Thời hạn xem không hợp lệ.',
+            'accessForm.purpose.required' => 'Vui lòng chọn mục đích sử dụng.', 'accessForm.purpose.in' => 'Mục đích sử dụng không hợp lệ.',
+            'accessForm.reason.required' => 'Vui lòng nêu lý do cụ thể.', 'accessForm.reason.min' => 'Lý do cần có ít nhất 10 ký tự để Admin cân nhắc.',
+            'accessForm.reason.max' => 'Lý do không được vượt quá 1000 ký tự.',
+        ]);
+        try {
+            $service->request(auth()->user(), (int) $this->selectedListingId, (int) $this->accessForm['duration'], $this->accessForm['purpose'], $this->accessForm['reason']);
+            $this->showAccessRequest = false;
+            $this->accessForm['reason'] = '';
+            $this->accessMessage = 'Đã gửi yêu cầu. Admin sẽ duyệt và bạn nhận thông báo khi có kết quả.';
+        } catch (AuthorizationException $exception) { $this->accessError = $exception->getMessage(); }
+        catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                if ($field === 'accessRequest') $this->accessError = $messages[0]; else $this->addError($field, $messages[0]);
+            }
+        }
+    }
+
+    public function cancelAccessRequest(int $requestId, NovaAccessService $service): void
+    {
+        $this->authorizeInventory();
+        try {
+            $service->cancel(auth()->user(), $requestId);
+            $this->accessMessage = 'Đã hủy yêu cầu xem thông tin liên hệ.';
+        } catch (AuthorizationException $exception) { abort(403, $exception->getMessage()); }
+        catch (ValidationException $exception) { $this->accessError = collect($exception->errors())->flatten()->first(); }
+    }
+
+    public function revealContact(NovaAccessService $service): void
+    {
+        $this->authorizeInventory();
+        abort_unless($this->selectedListingId, 404);
+        try {
+            $this->contact = $service->revealContact(auth()->user(), (int) $this->selectedListingId);
+            $this->accessError = '';
+        } catch (AuthorizationException $exception) { $this->contact = null; $this->accessError = $exception->getMessage(); }
+    }
+
+    public function hideContact(): void
+    {
+        $this->contact = null;
     }
 
     public function openChangeRequest(): void
@@ -183,12 +261,28 @@ class InventoryDesk extends Component
         $selectedListing?->setAttribute('nova_approved_price', $selectedListing->novaValuations->first() ? (float) $selectedListing->novaValuations->first()->amount : null);
         $canProposeChange = $selectedListing ? $this->canProposeChanges($selectedListing) : false;
 
+        // Protected owner contact: state is recomputed on every render, so an expired or revoked grant hides the number at once.
+        $contactAccess = null;
+        if ($selectedListing) {
+            $access = app(NovaAccessService::class);
+            $actor = auth()->user();
+            $direct = $selectedListing->novaWorkflow ? $access->hasDirectContactAccess($actor, $selectedListing->novaWorkflow) : false;
+            $grant = $direct ? null : $access->activeGrant($actor, $selectedListing->id);
+            $latest = ($direct || $grant) ? null : $access->latestRequest($actor, $selectedListing->id);
+            $contactAccess = [
+                'state' => $direct ? 'direct' : ($grant ? 'granted' : ($latest?->status === 'pending' ? 'pending' : 'locked')),
+                'grant' => $grant, 'request' => $latest,
+                'masked' => NovaAccessService::maskPhone($selectedListing->novaWorkflow?->owner_phone),
+            ];
+            if (! ($direct || $grant)) $this->contact = null;
+        }
+
         $provinces = $this->inventoryQuery()->whereNotNull('province_name')->distinct()->orderBy('province_name')->pluck('province_name');
         $pendingChanges = auth()->user()->hasNovaRole(['admin'])
             ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
             : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 

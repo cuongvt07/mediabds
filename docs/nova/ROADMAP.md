@@ -377,3 +377,11 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Compact the source-intake and approved-inventory page headers so counters and filters begin higher in the viewport.
 - Preserve the key acceptance details: inventory requires verification, Admin approval and an approved final price; owner phone, exact address and legal documents remain in the protected source workflow.
 - No schema change. Desktop and mobile role acceptance is delegated to the Claude hook review.
+
+## Protected owner contact: request, approval and time-limited grant (2026-12-21)
+
+- Source: the NOVA Access Control specification set (permission matrix, access policy engine, Admin UI). Owner name and phone of an approved inventory item are now a protected field: the staff member recorded as the source/owner and Admin see it directly; everyone else must request access.
+- Flow: in the inventory detail the staff member chooses a purpose, a duration (1 h / 4 h / 24 h) and writes a concrete reason (≥ 10 characters). Admin reviews in the new Trung tâm bảo mật (`/nova/security`, Admin only): approve, reject (reason required) or later revoke (reason required). A requester can never approve their own request; one pending request per person and product, at most five pending per person.
+- A grant is per person and per product, expires on its own and is rechecked on every render, so expiry and revocation hide the number immediately. The number is only returned after an explicit "Hiện thông tin liên hệ" action; a forged Livewire call without a grant returns nothing and writes `access.contact_denied`.
+- Audit events: `access.requested`, `access.approved`, `access.rejected`, `access.cancelled`, `access.revoked`, `access.contact_viewed`, `access.contact_denied`. Requesters and Admins receive in-app notifications (non-task notifications now render normally in the notification desk).
+- New table `nova_access_requests` (request and resulting grant in one row, never deleted). Not yet built from the specification: DENY rules, session management, security alerts, policy versioning, document-original access.

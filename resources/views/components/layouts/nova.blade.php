@@ -50,7 +50,8 @@
                     ['label' => 'Nhân sự', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.staff' : null, 'icon' => 'icon-nhan-su'],
                     ['label' => 'Giao dịch', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.transactions' : null, 'icon' => 'icon-hoa-hong-tai-chinh'],
                     ['label' => 'Báo cáo điều hành', 'route' => 'nova.reports', 'icon' => 'icon-bao-cao'],
-                    ['label' => 'Nhật ký kiểm toán', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.audit' : null, 'icon' => 'icon-bao-mat'],
+                    ['label' => 'Trung tâm bảo mật', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.security' : null, 'icon' => 'icon-bao-mat'],
+                    ['label' => 'Nhật ký kiểm toán', 'route' => auth()->user()->hasNovaRole(['admin']) ? 'nova.audit' : null, 'icon' => 'icon-bao-cao'],
                 ]],
             ])
             <nav class="nova-nav-scroll flex-1 overflow-y-auto px-3 py-4" :class="collapsed ? 'px-2' : 'lg:px-4'" aria-label="Điều hướng chính">

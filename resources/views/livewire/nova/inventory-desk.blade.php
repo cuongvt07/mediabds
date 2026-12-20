@@ -84,6 +84,37 @@
                         @if(! $pendingForListing)<button type="button" wire:click="openChangeRequest" class="rounded-xl bg-[#0f3d2e] px-4 py-2.5 text-sm font-semibold text-white">Đề xuất chỉnh sửa</button>@else<p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Đề xuất chỉnh sửa đang chờ Admin duyệt.</p>@endif
                     @endif
                     @if($changeError)<p class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $changeError }}</p>@endif
+                    @if($contactAccess)
+                        @php($ownerContactState = $contactAccess['state'])
+                        <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4" aria-labelledby="owner-contact-title">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div><h3 id="owner-contact-title" class="flex items-center gap-2 font-semibold text-[#0f3d2e]"><x-nova-icon name="icon-bao-mat" class="h-5 w-5"/>Thông tin chủ nhà · được bảo vệ</h3><p class="mt-1 text-xs text-slate-600">Mỗi lần xem đều được ghi nhật ký. Quyền xem có thời hạn và tự hết hạn.</p></div>
+                                @if($ownerContactState === 'direct')<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Bạn có quyền xem</span>
+                                @elseif($ownerContactState === 'granted')<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Còn hiệu lực đến {{ $contactAccess['grant']->expires_at->format('H:i d/m') }}</span>
+                                @elseif($ownerContactState === 'pending')<span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">Đang chờ Admin duyệt</span>
+                                @else<span class="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">Chưa có quyền xem</span>@endif
+                            </div>
+                            @if($contact)
+                                <dl class="mt-3 grid gap-3 sm:grid-cols-2"><div class="rounded-xl bg-white p-3"><dt class="text-xs text-slate-500">Chủ nhà</dt><dd class="mt-0.5 font-semibold text-slate-900">{{ $contact['name'] ?: 'Chưa ghi nhận' }}</dd></div><div class="rounded-xl bg-white p-3"><dt class="text-xs text-slate-500">Số điện thoại</dt><dd class="mt-0.5 text-lg font-bold text-[#0f3d2e]">@if($contact['phone'])<a href="tel:{{ $contact['phone'] }}" class="underline decoration-dotted">{{ $contact['phone'] }}</a>@else Chưa ghi nhận @endif</dd></div></dl>
+                                <button type="button" wire:click="hideContact" class="mt-3 min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Ẩn thông tin</button>
+                            @elseif(in_array($ownerContactState, ['direct', 'granted'], true))
+                                <div class="mt-3 flex flex-wrap items-center gap-3"><span class="rounded-xl bg-white px-4 py-3 font-mono text-sm tracking-widest text-slate-500" aria-label="Số điện thoại đang ẩn">••••• ••• •••</span><button type="button" wire:click="revealContact" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Hiện thông tin liên hệ</button></div>
+                            @elseif($ownerContactState === 'pending')
+                                <div class="mt-3 flex flex-wrap items-center gap-3"><p class="text-sm text-slate-700">Yêu cầu của bạn gửi lúc {{ $contactAccess['request']->created_at->format('H:i d/m') }} đang chờ duyệt.</p><button type="button" wire:click="cancelAccessRequest({{ $contactAccess['request']->id }})" wire:confirm="Hủy yêu cầu xem thông tin liên hệ?" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy yêu cầu</button></div>
+                            @else
+                                <div class="mt-3 space-y-3">
+                                    <span class="inline-block rounded-xl bg-white px-4 py-3 font-mono text-sm tracking-widest text-slate-400" aria-label="Số điện thoại đang ẩn">••••• ••• •••</span>
+                                    @php($last = $contactAccess['request'])
+                                    @if($last && $last->displayState() === 'rejected')<p class="rounded-xl bg-red-50 p-3 text-sm text-red-800">Yêu cầu gần nhất bị từ chối{{ $last->review_note ? ': '.$last->review_note : '.' }}</p>
+                                    @elseif($last && $last->displayState() === 'revoked')<p class="rounded-xl bg-red-50 p-3 text-sm text-red-800">Quyền xem đã bị thu hồi{{ $last->revoke_reason ? ': '.$last->revoke_reason : '.' }}</p>
+                                    @elseif($last && $last->displayState() === 'expired')<p class="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Quyền xem trước đó đã hết hạn lúc {{ $last->expires_at->format('H:i d/m') }}.</p>@endif
+                                    <button type="button" wire:click="openAccessRequest" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Xin quyền xem thông tin liên hệ</button>
+                                </div>
+                            @endif
+                            @if($accessMessage)<p role="status" class="mt-3 rounded-xl bg-emerald-100 p-3 text-sm text-emerald-900">{{ $accessMessage }}</p>@endif
+                            @if($accessError)<p role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $accessError }}</p>@endif
+                        </section>
+                    @endif
                     <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Thông tin liên hệ chủ nhà, địa chỉ chính xác và hồ sơ pháp lý chi tiết chỉ xem trong luồng nghiệp vụ được phân quyền.</p>
                 </div>
             </section>
@@ -101,6 +132,21 @@
                 </div>
                 @foreach(['changeForm.title','changeForm.description','changeForm.legal_status','changeForm.area','changeForm.asking_price','changeForm.price_unit','changeForm.video_link','changeMedia.*','changeRequest'] as $field)@error($field)<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror @endforeach
                 <div class="mt-4 flex gap-2"><button type="button" wire:click="submitChangeRequest" class="rounded-xl bg-[#0f3d2e] px-4 py-2.5 text-sm font-semibold text-white">Gửi duyệt</button><button type="button" wire:click="$set('showChangeRequest', false)" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold">Hủy</button></div>
+            </section>
+        </div>
+    @endif
+    @if($selectedListing && $showAccessRequest)
+        <div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="access-request-title">
+            <section class="w-full max-w-lg rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6">
+                <h2 id="access-request-title" class="text-lg font-semibold text-[#0f3d2e]">Xin quyền xem thông tin chủ nhà</h2>
+                <p class="mb-4 mt-1 text-xs text-slate-600">Sản phẩm {{ $selectedListing->code ?: 'SP-'.$selectedListing->id }}. Admin duyệt từng yêu cầu; quyền chỉ có hiệu lực trong thời hạn bạn chọn và mọi lần xem đều được ghi lại.</p>
+                <div class="space-y-3">
+                    <label class="block text-sm font-medium">Mục đích sử dụng<select wire:model="accessForm.purpose" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaAccessService::PURPOSES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
+                    <label class="block text-sm font-medium">Thời hạn xem<select wire:model="accessForm.duration" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaAccessService::DURATIONS as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
+                    <label class="block text-sm font-medium">Lý do cụ thể<textarea wire:model="accessForm.reason" rows="3" maxlength="1000" placeholder="Ví dụ: khách Nguyễn A hẹn xem nhà chiều mai, cần xác nhận lịch với chủ nhà" class="mt-1 w-full rounded-xl border-slate-300 text-sm"></textarea></label>
+                    @foreach(['accessForm.purpose','accessForm.duration','accessForm.reason'] as $field)@error($field)<p class="text-xs text-red-600">{{ $message }}</p>@enderror @endforeach
+                </div>
+                <div class="mt-4 flex gap-2"><button type="button" wire:click="submitAccessRequest" wire:loading.attr="disabled" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Gửi yêu cầu</button><button type="button" wire:click="$set('showAccessRequest', false)" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold">Hủy</button></div>
             </section>
         </div>
     @endif

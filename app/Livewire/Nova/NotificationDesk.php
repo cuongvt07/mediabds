@@ -71,6 +71,10 @@ class NotificationDesk extends Component
         $notifications->getCollection()->each(fn ($notification) => $notification->setAttribute(
             'task_accessible', $notification->task && in_array((int) $notification->task_id, $accessibleTaskIds, true)
         ));
+        // Notifications that are not tied to a task (access decisions/requests) carry no task data to hide.
+        $notifications->getCollection()->each(fn ($notification) => $notification->setAttribute(
+            'content_visible', $notification->task_id === null || $notification->task_accessible
+        ));
         $unreadCount = NovaNotification::query()->where('recipient_user_id', Auth::id())->whereNull('read_at')->count();
 
         return view('livewire.nova.notification-desk', compact('notifications', 'unreadCount'))
