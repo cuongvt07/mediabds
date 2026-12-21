@@ -6,6 +6,7 @@ use App\Models\NovaAuditLog;
 use App\Models\Customer;
 use App\Models\NovaListingWorkflow;
 use App\Models\NovaNotification;
+use App\Models\NovaPasswordResetRequest;
 use App\Models\NovaStaffProfile;
 use App\Models\NovaStaffRelationship;
 use App\Models\NovaTask;
@@ -173,6 +174,63 @@ class NovaStaffManagementService
 
             return $profile;
         });
+    }
+
+    /**
+     * Admin sets a one-time temporary password for someone who proved who they are out of band (phone call, in person).
+     * The new password is returned once for Admin to pass on and is never stored or logged; the person must replace it at
+     * their next sign-in, and every session they have is ended.
+     */
+    public function resetPasswordByAdmin(User $actor, int $staffUserId, string $reason): string
+    {
+        $this->assertAdmin($actor);
+        validator(['reason' => $reason], ['reason' => ['required', 'string', 'min:5', 'max:1000']], [
+            'reason.required' => 'Hãy ghi cách bạn đã xác minh danh tính người này.', 'reason.min' => 'Ghi chú cần ít nhất 5 ký tự.',
+        ])->validate();
+
+        return DB::transaction(function () use ($actor, $staffUserId, $reason): string {
+            $profile = NovaStaffProfile::query()->where('user_id', $staffUserId)->lockForUpdate()->firstOrFail();
+            if ((int) $profile->user_id === (int) $actor->id) {
+                throw ValidationException::withMessages(['reason' => 'Bạn tự đổi mật khẩu ở Hồ sơ cá nhân.']);
+            }
+            if (! in_array($profile->status, ['active', 'training', 'suspended'], true)) {
+                throw ValidationException::withMessages(['reason' => 'Chỉ áp dụng cho nhân sự đang hoạt động, đào tạo hoặc tạm khóa.']);
+            }
+
+            $temporary = $this->temporaryPassword();
+            User::query()->whereKey($profile->user_id)->lockForUpdate()->firstOrFail()->forceFill(['password' => $temporary, 'remember_token' => null])->save();
+            $profile->forceFill(['password_change_required_at' => now()])->save();
+            $signedOut = DB::table('sessions')->where('user_id', $profile->user_id)->delete();
+            NovaPasswordResetRequest::query()->where('staff_user_id', $profile->user_id)->where('status', 'pending')
+                ->update(['status' => 'done', 'handled_by_user_id' => $actor->id, 'handled_at' => now(), 'handler_note' => trim($reason), 'updated_at' => now()]);
+            $this->audit($actor, 'staff.password_reset.admin', $profile, null, ['user_id' => $profile->user_id, 'staff_code' => $profile->staff_code, 'sessions_ended' => $signedOut], trim($reason));
+
+            return $temporary;
+        });
+    }
+
+    public function dismissResetRequest(User $actor, int $requestId, string $reason): void
+    {
+        $this->assertAdmin($actor);
+        validator(['reason' => $reason], ['reason' => ['required', 'string', 'min:5', 'max:1000']], [
+            'reason.required' => 'Hãy ghi lý do bỏ qua yêu cầu.', 'reason.min' => 'Ghi chú cần ít nhất 5 ký tự.',
+        ])->validate();
+
+        DB::transaction(function () use ($actor, $requestId, $reason): void {
+            $request = NovaPasswordResetRequest::query()->whereKey($requestId)->where('status', 'pending')->lockForUpdate()->firstOrFail();
+            $request->forceFill(['status' => 'dismissed', 'handled_by_user_id' => $actor->id, 'handled_at' => now(), 'handler_note' => trim($reason)])->save();
+            $profile = NovaStaffProfile::query()->where('user_id', $request->staff_user_id)->first();
+            if ($profile) $this->audit($actor, 'staff.password_reset_request.dismissed', $profile, null, ['staff_code' => $profile->staff_code], trim($reason));
+        });
+    }
+
+    /** 16 characters from an alphabet without look-alikes (no 0/O, 1/l/I), shown as four groups to read aloud. */
+    private function temporaryPassword(): string
+    {
+        $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $chars = '';
+        for ($i = 0; $i < 16; $i++) $chars .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        return implode('-', str_split($chars, 4));
     }
 
     /** Admin makes someone replace their password at the next page load. Does not sign them out or touch the password. */

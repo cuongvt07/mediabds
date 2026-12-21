@@ -488,3 +488,11 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Root cause: the global `.nova-ui input { padding-inline }` rule is unlayered, so it beats Tailwind's `pl-*` utilities; the search icon in Nguồn hàng, Kho bất động sản and Danh sách nhân sự sat on top of the placeholder. A matching rule now reserves room for a leading icon. Search boxes in Marketing and Ghép khách were unstyled browser pills and now match the others.
 - Reminder for future work: any padding utility on an input inside `.nova-ui` needs a rule in `resources/css/app.css` with enough specificity, or it is ignored.
+
+## Forgot password and Admin password reset (2026-12-23)
+
+- Login page: "Quên mật khẩu?" lets a person type their staff code and send a request to Admin. The answer is the same for every code ("Nếu mã nhân viên hợp lệ…"), so it cannot reveal which codes exist; only active staff get a request, never a duplicate while one is pending, and it is limited to 5 requests per IP and 3 per code per hour. It carries no credential and sends nothing by email/SMS (there is no verified contact channel). Admins get a security notification and the event is audited (`auth.password_reset_requested`).
+- Trung tâm bảo mật → "Yêu cầu mật khẩu": Admin sees pending requests and either dismisses one (reason required) or resets the password. A reset requires ticking that identity was checked by another channel (phone call to the saved number, in person) plus a note. The system generates a 16-character temporary password, shows it to Admin **once** (never stored, logged or audited), ends every session of that person, sets the forced-change flag and closes the request. Admin can also reset proactively for any active / training / suspended person from the same tab (replaces the CLI for day-to-day use; the CLI command still works). Self-reset is refused; use the profile page.
+- New audit events: `staff.password_reset.admin`, `staff.password_reset_request.dismissed`, `auth.password_reset_requested`.
+- Login page now fits short laptop screens (the feature list collapses) and centres its content.
+- Not built: self-service reset by email/SMS/OTP (needs a verified channel), request expiry/escalation.

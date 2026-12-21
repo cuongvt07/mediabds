@@ -33,6 +33,23 @@
         </button>
     </form>
 
+    <div class="mt-5 text-center"><button type="button" wire:click="toggleReset" class="min-h-11 text-sm font-semibold text-[#0f3d2e] underline decoration-[#C9A227] decoration-2 underline-offset-4">{{ $resetOpen ? 'Quay lại đăng nhập' : 'Quên mật khẩu?' }}</button></div>
+    @if($resetOpen)
+        <div class="mt-2 rounded-2xl border border-emerald-900/10 bg-emerald-50/60 p-4">
+            @if($resetSent)
+                <p role="status" class="text-sm leading-6 text-emerald-900">Nếu mã nhân viên hợp lệ, yêu cầu đã được gửi đến quản trị viên. Quản trị viên sẽ liên hệ xác minh danh tính của bạn qua điện thoại trước khi cấp mật khẩu tạm thời. Bạn sẽ phải đổi mật khẩu ngay khi đăng nhập.</p>
+            @else
+                <form wire:submit="requestReset" class="space-y-3">
+                    <label for="nova-reset-code" class="block text-sm font-medium text-slate-700">Mã nhân viên cần đặt lại mật khẩu</label>
+                    <input id="nova-reset-code" type="text" wire:model="resetCode" autocomplete="username" maxlength="64" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-[#276c4b] focus:ring-4 focus:ring-emerald-800/10" placeholder="Nhập mã nhân viên">
+                    @error('resetCode')<p role="alert" class="text-sm text-red-700">{{ $message }}</p>@enderror
+                    <button type="submit" wire:loading.attr="disabled" wire:target="requestReset" class="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#0f3d2e] bg-white px-4 py-3 text-sm font-semibold text-[#0f3d2e] hover:bg-emerald-50">Gửi yêu cầu cho Admin</button>
+                    <p class="text-xs leading-5 text-slate-500">Hệ thống không gửi mật khẩu qua email hay tin nhắn. Admin sẽ gọi điện xác minh bạn trước khi xử lý.</p>
+                </form>
+            @endif
+        </div>
+    @endif
+
     <div class="mt-6 flex items-center gap-3 text-xs text-slate-500"><span class="h-px flex-1 bg-slate-200"></span><span>Hoặc liên hệ Admin</span><span class="h-px flex-1 bg-slate-200"></span></div>
     <p class="mt-4 text-center text-xs leading-5 text-slate-500">Tài khoản phải được Admin kích hoạt và có mật khẩu cá nhân. Hãy liên hệ quản trị viên nếu bạn chưa nhận được thông tin đăng nhập.</p>
 </div>

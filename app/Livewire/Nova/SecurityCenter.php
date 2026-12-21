@@ -4,9 +4,12 @@ namespace App\Livewire\Nova;
 
 use App\Models\NovaAccessRequest;
 use App\Models\NovaAuditLog;
+use App\Models\NovaPasswordResetRequest;
+use App\Models\NovaStaffProfile;
 use App\Models\User;
 use App\Services\NovaAccessService;
 use App\Services\NovaSessionService;
+use App\Services\NovaStaffManagementService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -26,6 +29,11 @@ class SecurityCenter extends Component
     public ?int $actingSessionUser = null;
     public ?string $actingAlert = null;
     public bool $showAcked = false;
+    public ?int $resetStaffId = null;
+    public ?int $dismissRequestId = null;
+    public bool $identityChecked = false;
+    public string $tempPassword = '';
+    public string $tempPasswordFor = '';
 
     public function mount(): void
     {
@@ -35,9 +43,9 @@ class SecurityCenter extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions'], true), 404);
+        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions', 'resets'], true), 404);
         $this->tab = $tab;
-        $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser']);
+        $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser', 'resetStaffId', 'dismissRequestId', 'identityChecked', 'tempPassword', 'tempPasswordFor']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -108,6 +116,79 @@ class SecurityCenter extends Component
             $service->revoke(auth()->user(), $this->actingSessionUser, $this->actingSession, session()->getId(), $this->note);
             $this->message = 'Đã thu hồi phiên. Người dùng bị đăng xuất ở lần tải trang tiếp theo và nhận thông báo.';
             $this->reset(['actingSession', 'actingSessionUser', 'note']);
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
+    }
+
+    public function startReset(int|string $staffUserId): void
+    {
+        $this->authorizeAdmin();
+        $staffUserId = (int) $staffUserId;
+        if ($staffUserId === 0) return;
+        abort_unless($staffUserId !== (int) auth()->id() && NovaStaffProfile::query()->where('user_id', $staffUserId)->whereIn('status', ['active', 'training', 'suspended'])->exists(), 404);
+        $this->reset(['dismissRequestId', 'identityChecked', 'tempPassword', 'tempPasswordFor']);
+        $this->resetStaffId = $staffUserId;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function cancelReset(): void
+    {
+        $this->reset(['resetStaffId', 'identityChecked', 'note']);
+        $this->resetValidation();
+    }
+
+    public function confirmReset(NovaStaffManagementService $service): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->resetStaffId, 404);
+        $this->error = $this->message = '';
+        if (! $this->identityChecked) {
+            $this->error = 'Hãy xác nhận bạn đã kiểm tra danh tính người này bằng kênh khác trước khi cấp mật khẩu.';
+            return;
+        }
+        try {
+            $this->tempPassword = $service->resetPasswordByAdmin(auth()->user(), $this->resetStaffId, $this->note);
+            $this->tempPasswordFor = (string) NovaStaffProfile::query()->where('user_id', $this->resetStaffId)->with('user:id,name')->first()?->user?->name . ' · ' . NovaStaffProfile::query()->where('user_id', $this->resetStaffId)->value('staff_code');
+            $this->reset(['resetStaffId', 'identityChecked', 'note']);
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
+    }
+
+    /** The temporary password exists only in this component's state until Admin confirms they have passed it on. */
+    public function clearTempPassword(): void
+    {
+        $this->authorizeAdmin();
+        $this->reset(['tempPassword', 'tempPasswordFor']);
+        $this->message = 'Đã ẩn mật khẩu tạm. Người dùng sẽ phải đổi mật khẩu ngay khi đăng nhập.';
+    }
+
+    public function startDismiss(int $requestId): void
+    {
+        $this->authorizeAdmin();
+        abort_unless(NovaPasswordResetRequest::query()->whereKey($requestId)->where('status', 'pending')->exists(), 404);
+        $this->reset(['resetStaffId', 'identityChecked']);
+        $this->dismissRequestId = $requestId;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function cancelDismiss(): void
+    {
+        $this->reset(['dismissRequestId', 'note']);
+    }
+
+    public function confirmDismiss(NovaStaffManagementService $service): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->dismissRequestId, 404);
+        $this->error = $this->message = '';
+        try {
+            $service->dismissResetRequest(auth()->user(), $this->dismissRequestId, $this->note);
+            $this->message = 'Đã bỏ qua yêu cầu và ghi vào nhật ký.';
+            $this->reset(['dismissRequestId', 'note']);
         } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
         catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
     }
@@ -225,11 +306,12 @@ class SecurityCenter extends Component
             'denied24h' => NovaAuditLog::query()->where('event', 'access.contact_denied')->where('created_at', '>=', now()->subDay())->count(),
         ];
 
+        $stats['resets'] = NovaPasswordResetRequest::query()->where('status', 'pending')->count();
         $stats['alerts'] = $alerts->where('acked', false)->count();
         $stats['alerts_acked'] = $alerts->where('acked', true)->count();
         $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listAll(session()->getId()) : collect();
         $rows = match ($this->tab) {
-            'alerts', 'sessions' => null,
+            'alerts', 'sessions', 'resets' => null,
             'active' => (clone $base)->activeGrant()->orderBy('expires_at')->paginate(15),
             'history' => (clone $base)->where('status', '!=', 'pending')
                 ->where(fn ($q) => $q->where('status', '!=', 'approved')->orWhereNotNull('revoked_at')->orWhere('expires_at', '<=', now()))
@@ -237,7 +319,15 @@ class SecurityCenter extends Component
             default => (clone $base)->where('status', 'pending')->orderBy('id')->paginate(15),
         };
 
-        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions'))
+        $resetRequests = collect();
+        $resettable = collect();
+        if ($this->tab === 'resets') {
+            $resetRequests = NovaPasswordResetRequest::query()->with(['staff:id,name,phone', 'staffProfile:id,user_id,staff_code,nova_role,status'])->where('status', 'pending')->orderBy('id')->get();
+            $resettable = NovaStaffProfile::query()->with('user:id,name')->whereIn('status', ['active', 'training', 'suspended'])->where('user_id', '!=', auth()->id())->orderBy('staff_code')->get();
+        }
+        $resetTarget = $this->resetStaffId ? NovaStaffProfile::query()->with('user:id,name')->where('user_id', $this->resetStaffId)->first() : null;
+
+        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions', 'resetRequests', 'resettable', 'resetTarget'))
             ->layout('components.layouts.nova', ['title' => 'Trung tâm bảo mật']);
     }
 }

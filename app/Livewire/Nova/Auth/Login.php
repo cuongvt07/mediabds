@@ -3,6 +3,8 @@
 namespace App\Livewire\Nova\Auth;
 
 use App\Models\NovaAuditLog;
+use App\Models\NovaNotification;
+use App\Models\NovaPasswordResetRequest;
 use App\Models\NovaStaffProfile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +18,12 @@ class Login extends Component
     public string $staffCode = '';
 
     public string $password = '';
+
+    public bool $resetOpen = false;
+
+    public string $resetCode = '';
+
+    public bool $resetSent = false;
 
     public function mount()
     {
@@ -80,6 +88,50 @@ class Login extends Component
         ]);
 
         return redirect()->intended(route('nova.home'));
+    }
+
+    public function toggleReset(): void
+    {
+        $this->resetOpen = ! $this->resetOpen;
+        $this->resetSent = false;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * Forgot password: asks Admin to reset it. The answer is identical for every code, so the form cannot be used to
+     * find out which staff codes exist; Admin verifies the person out of band before setting anything.
+     */
+    public function requestReset(): void
+    {
+        $this->validate(['resetCode' => ['required', 'string', 'max:64']], ['resetCode.required' => 'Vui lòng nhập mã nhân viên.']);
+        $code = trim($this->resetCode);
+
+        $ipKey = 'nova-reset-ip:' . request()->ip();
+        $codeKey = 'nova-reset-code:' . Str::lower($code);
+        if (RateLimiter::tooManyAttempts($ipKey, 5) || RateLimiter::tooManyAttempts($codeKey, 3)) {
+            $this->addError('resetCode', 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau hoặc gọi trực tiếp cho quản trị viên.');
+            return;
+        }
+        RateLimiter::hit($ipKey, 3600);
+        RateLimiter::hit($codeKey, 3600);
+
+        $profile = NovaStaffProfile::query()->with('user')->where('staff_code', $code)->first();
+        if ($profile && $profile->user && $profile->status === 'active'
+            && ! NovaPasswordResetRequest::query()->where('staff_user_id', $profile->user_id)->where('status', 'pending')->exists()) {
+            $request = NovaPasswordResetRequest::query()->create(['staff_user_id' => $profile->user_id, 'requested_ip' => request()->ip()]);
+            NovaAuditLog::query()->create([
+                'actor_user_id' => $profile->user_id, 'event' => 'auth.password_reset_requested', 'subject_type' => NovaPasswordResetRequest::class, 'subject_id' => $request->id,
+                'new_values' => ['staff_code' => $profile->staff_code], 'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now(),
+            ]);
+            NovaStaffProfile::query()->where('nova_role', 'admin')->where('status', 'active')->pluck('user_id')->each(fn ($adminId) => NovaNotification::query()->create([
+                'recipient_user_id' => $adminId, 'task_id' => null, 'type' => 'security', 'title' => 'Yêu cầu đặt lại mật khẩu',
+                'body' => "{$profile->user->name} ({$profile->staff_code}) xin đặt lại mật khẩu. Hãy gọi xác minh danh tính rồi xử lý ở Trung tâm bảo mật → Yêu cầu mật khẩu.",
+                'dedupe_key' => 'pwreset:' . $request->id . ':' . $adminId,
+            ]));
+        }
+
+        $this->resetSent = true;
+        $this->resetCode = '';
     }
 
     /**

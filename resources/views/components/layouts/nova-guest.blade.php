@@ -18,7 +18,7 @@
 
 <body class="min-h-screen bg-[#eef4f0] text-slate-800 max-lg:bg-gradient-to-b max-lg:from-[#14804c] max-lg:via-[#0f5a3a] max-lg:to-[#0a3322]" style="font-family:'Be Vietnam Pro',sans-serif">
     <main class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-        <section class="relative hidden overflow-hidden bg-[#0a3322] text-white lg:flex lg:flex-col lg:justify-between lg:px-14 lg:py-12">
+        <section class="relative hidden overflow-hidden bg-[#0a3322] text-white lg:flex lg:flex-col lg:px-14 lg:py-12">
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0d4a33] via-[#0a3a28] to-[#062417]" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -right-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[#C9A227]/20 blur-3xl" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" aria-hidden="true"></div>
@@ -31,11 +31,11 @@
                 <span class="flex flex-col leading-tight"><span class="text-2xl font-extrabold tracking-[0.14em]">NOVA LIVING</span><span class="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E3C565]">Kiến tạo cuộc sống thịnh vượng</span></span>
             </a>
 
-            <div class="relative max-w-xl">
+            <div class="relative my-auto max-w-xl py-8">
                 <p class="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-[#E3C565]"><span class="h-px w-8 bg-[#E3C565]"></span>Hệ thống vận hành bất động sản</p>
-                <h1 class="text-5xl font-semibold leading-[1.15] xl:text-6xl">Kiến tạo cuộc sống <span class="bg-gradient-to-r from-[#F3D77A] to-[#C9A227] bg-clip-text text-transparent">thịnh vượng.</span></h1>
-                <p class="mt-6 max-w-md text-base leading-7 text-emerald-50/80">Đăng nhập bằng mã nhân viên để làm việc theo đúng vai trò và phạm vi được giao.</p>
-                <ul class="mt-9 grid gap-3 text-sm text-emerald-50/90">
+                <h1 class="text-4xl font-semibold leading-[1.15] xl:text-5xl 2xl:text-6xl">Kiến tạo cuộc sống <span class="bg-gradient-to-r from-[#F3D77A] to-[#C9A227] bg-clip-text text-transparent">thịnh vượng.</span></h1>
+                <p class="mt-6 max-w-md text-base leading-7 text-emerald-50/80 [@media(max-height:760px)]:mt-4">Đăng nhập bằng mã nhân viên để làm việc theo đúng vai trò và phạm vi được giao.</p>
+                <ul class="mt-9 grid gap-3 text-sm text-emerald-50/90 [@media(max-height:760px)]:hidden">
                     @foreach([
                         ['M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6l-8-3Z', 'Phân quyền theo vai trò', 'Mỗi người chỉ thấy dữ liệu trong phạm vi được giao.'],
                         ['M4 6h16M4 12h16M4 18h10', 'Mọi truy cập nhạy cảm đều được ghi nhật ký', 'Thông tin chủ nhà chỉ xem được khi có quyền và có lý do.'],
@@ -48,7 +48,7 @@
                     @endforeach
                 </ul>
             </div>
-            <p class="relative text-xs tracking-wider text-emerald-50/60">KIẾN TẠO CUỘC SỐNG THỊNH VƯỢNG</p>
+            <p class="relative text-xs tracking-wider text-emerald-50/60 [@media(max-height:760px)]:hidden">KIẾN TẠO CUỘC SỐNG THỊNH VƯỢNG</p>
         </section>
 
         <section class="relative flex min-h-screen flex-col justify-start overflow-hidden lg:items-center lg:justify-center lg:px-10 lg:py-10">

@@ -23,12 +23,52 @@
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
-            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập'] as $key => $label)
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập', 'resets' => 'Yêu cầu mật khẩu'.($stats['resets'] ? ' ('.$stats['resets'].')' : '')] as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
             @endforeach
         </div>
 
-        @if($tab === 'sessions')
+        @if($tempPassword)
+            <div role="alert" class="m-4 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 sm:m-5">
+                <p class="font-semibold text-amber-950">Mật khẩu tạm cho {{ $tempPasswordFor }}</p>
+                <p class="mt-2 select-all rounded-xl bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-wider text-slate-900" data-temp-password>{{ $tempPassword }}</p>
+                <p class="mt-2 text-sm leading-6 text-amber-950">Chỉ hiện một lần và không được lưu ở đâu. Hãy đọc qua điện thoại hoặc đưa trực tiếp cho đúng người, không gửi qua nhóm chat. Họ đã bị đăng xuất khỏi mọi thiết bị và phải đặt mật khẩu mới ngay khi đăng nhập.</p>
+                <button type="button" wire:click="clearTempPassword" class="mt-3 min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Đã chuyển cho người đó, ẩn mật khẩu</button>
+            </div>
+        @endif
+
+        @if($tab === 'resets')
+            <div class="divide-y divide-slate-100">
+                @forelse($resetRequests as $req)
+                    <article wire:key="reset-{{ $req->id }}" class="space-y-3 p-4 sm:p-5">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="min-w-0"><h3 class="font-semibold text-slate-900">{{ $req->staff?->name ?: 'Nhân sự đã xóa' }} <span class="ml-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-normal text-slate-700">{{ $req->staffProfile?->staff_code }}</span></h3>
+                            <p class="mt-1 text-sm text-slate-600">Gửi {{ $req->created_at->diffForHumans() }} · {{ $req->created_at->format('H:i d/m/Y') }}@if($req->staff?->phone) · điện thoại {{ $req->staff->phone }}@endif · IP {{ $req->requested_ip ?: '—' }}</p></div>
+                            <div class="flex shrink-0 flex-wrap gap-2"><button type="button" wire:click="startReset({{ $req->staff_user_id }})" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Đặt lại mật khẩu</button><button type="button" wire:click="startDismiss({{ $req->id }})" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Bỏ qua</button></div>
+                        </div>
+                        @if($dismissRequestId === $req->id)
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><label class="block text-sm font-medium text-slate-800">Lý do bỏ qua (bắt buộc)<textarea wire:model="note" rows="2" maxlength="1000" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Ví dụ: không xác minh được người gọi"></textarea></label>
+                            <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmDismiss" class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Xác nhận bỏ qua</button><button type="button" wire:click="cancelDismiss" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
+                        @endif
+                    </article>
+                @empty
+                    <div class="px-5 py-10 text-center"><p class="font-medium text-slate-700">Không có yêu cầu đặt lại mật khẩu nào đang chờ</p><p class="mt-1 text-sm text-slate-500">Nhân sự quên mật khẩu có thể gửi yêu cầu từ trang đăng nhập.</p></div>
+                @endforelse
+            </div>
+            <div class="border-t border-slate-100 bg-slate-50 p-4 sm:p-5">
+                <label for="nova-reset-pick" class="block text-sm font-medium text-slate-800">Chủ động đặt lại cho một nhân sự (không cần yêu cầu)</label>
+                <select id="nova-reset-pick" wire:change="startReset($event.target.value)" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm sm:max-w-md"><option value="">Chọn nhân sự…</option>@foreach($resettable as $p)<option value="{{ $p->user_id }}">{{ $p->staff_code }} · {{ $p->user?->name }}</option>@endforeach</select>
+            </div>
+            @if($resetTarget)
+                <div class="border-t border-slate-200 p-4 sm:p-5"><div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                    <p class="font-semibold text-slate-900">Đặt lại mật khẩu cho {{ $resetTarget->user?->name }} · {{ $resetTarget->staff_code }}</p>
+                    <p class="mt-1 text-sm leading-6 text-slate-700">Hệ thống tạo một mật khẩu tạm, đăng xuất người này khỏi mọi thiết bị và buộc họ đổi mật khẩu ngay khi đăng nhập. Mật khẩu tạm chỉ hiện cho bạn một lần.</p>
+                    <label class="mt-3 flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" wire:model="identityChecked" class="mt-1 h-4 w-4 rounded border-slate-300"> <span>Tôi đã xác minh danh tính người này bằng kênh khác (gọi điện vào số đã lưu, gặp trực tiếp).</span></label>
+                    <label class="mt-3 block text-sm font-medium text-slate-800">Ghi chú xác minh (bắt buộc)<textarea wire:model="note" rows="2" maxlength="1000" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Ví dụ: gọi số 09xx đã lưu, đúng giọng và hỏi đúng thông tin"></textarea></label>
+                    <div class="mt-3 flex gap-2"><button type="button" wire:click="confirmReset" wire:loading.attr="disabled" wire:target="confirmReset" class="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">Tạo mật khẩu tạm</button><button type="button" wire:click="cancelReset" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div>
+                </div></div>
+            @endif
+        @elseif($tab === 'sessions')
             @if($sessions->isEmpty())
                 <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">Không có phiên nào đang hoạt động</p></div>
             @else
