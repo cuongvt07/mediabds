@@ -22,7 +22,7 @@
     <section class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Hồ sơ cá nhân">
-                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập'] as $key => $label)
+                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập', 'sessions' => 'Phiên đăng nhập'] as $key => $label)
                     <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</button>
                 @endforeach
             </div>
@@ -44,6 +44,16 @@
                         </ol>
                         <p class="mt-3 text-xs text-slate-500">Hiển thị 25 thao tác gần nhất của riêng bạn.</p>
                     @endif
+                @elseif($tab === 'sessions')
+                    <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="text-sm font-semibold text-slate-800">Thiết bị đang đăng nhập</h3><p class="mt-1 text-xs text-slate-500">Nếu thấy thiết bị lạ, hãy đăng xuất ngay và báo Admin đổi mật khẩu.</p></div>@if($sessions->where('current', false)->count() > 0)<button type="button" wire:click="revokeOtherSessions" wire:confirm="Đăng xuất tất cả thiết bị khác, chỉ giữ thiết bị này?" class="min-h-11 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Đăng xuất thiết bị khác</button>@endif</div>
+                    @if($sessionMessage)<p role="status" class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ $sessionMessage }}</p>@endif
+                    @if($sessionError)<p role="alert" class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ $sessionError }}</p>@endif
+                    <ul class="mt-3 divide-y divide-slate-100">
+                        @forelse($sessions as $session)
+                            <li class="flex flex-wrap items-center justify-between gap-3 py-3"><div class="min-w-0"><p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">{{ $session['device'] }}@if($session['current'])<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Thiết bị này</span>@endif</p><p class="text-xs text-slate-500">IP {{ $session['ip'] ?: '—' }} · hoạt động {{ $session['last_active']->diffForHumans() }}</p></div>@unless($session['current'])<button type="button" wire:click="revokeSession('{{ $session['handle'] }}')" wire:confirm="Đăng xuất thiết bị này?" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Đăng xuất</button>@endunless</li>
+                        @empty<li class="py-6 text-center text-sm text-slate-500">Không có phiên nào đang hoạt động.</li>
+                        @endforelse
+                    </ul>
                 @else
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4"><p class="text-sm font-semibold text-[#0f3d2e]">Phạm vi dữ liệu của vai trò {{ $roleLabel }}</p><p class="mt-1 text-sm text-slate-700">{{ $roleScope }}</p></div>
                     <h3 class="mt-4 text-sm font-semibold text-slate-800">Yêu cầu xem thông tin chủ nhà của bạn</h3>

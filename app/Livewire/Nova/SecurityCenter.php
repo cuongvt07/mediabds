@@ -6,6 +6,7 @@ use App\Models\NovaAccessRequest;
 use App\Models\NovaAuditLog;
 use App\Models\User;
 use App\Services\NovaAccessService;
+use App\Services\NovaSessionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -21,6 +22,8 @@ class SecurityCenter extends Component
     public ?int $actingOn = null;
     public string $message = '';
     public string $error = '';
+    public ?string $actingSession = null;
+    public ?int $actingSessionUser = null;
 
     public function mount(): void
     {
@@ -30,9 +33,9 @@ class SecurityCenter extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts'], true), 404);
+        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions'], true), 404);
         $this->tab = $tab;
-        $this->reset(['note', 'actingOn', 'message', 'error']);
+        $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -76,6 +79,35 @@ class SecurityCenter extends Component
             $first = collect($exception->errors())->flatten()->first();
             $this->error = $first;
         }
+    }
+
+    public function startSessionRevoke(int $userId, string $handle): void
+    {
+        $this->authorizeAdmin();
+        $this->actingSession = $handle;
+        $this->actingSessionUser = $userId;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function cancelSessionRevoke(): void
+    {
+        $this->reset(['actingSession', 'actingSessionUser', 'note']);
+        $this->resetValidation();
+    }
+
+    public function confirmSessionRevoke(NovaSessionService $service): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->actingSession && $this->actingSessionUser, 404);
+        $this->error = $this->message = '';
+        try {
+            $service->revoke(auth()->user(), $this->actingSessionUser, $this->actingSession, session()->getId(), $this->note);
+            $this->message = 'Đã thu hồi phiên. Người dùng bị đăng xuất ở lần tải trang tiếp theo và nhận thông báo.';
+            $this->reset(['actingSession', 'actingSessionUser', 'note']);
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
     }
 
     private function authorizeAdmin(): void
@@ -138,8 +170,9 @@ class SecurityCenter extends Component
         ];
 
         $stats['alerts'] = $alerts->count();
+        $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listAll(session()->getId()) : collect();
         $rows = match ($this->tab) {
-            'alerts' => null,
+            'alerts', 'sessions' => null,
             'active' => (clone $base)->activeGrant()->orderBy('expires_at')->paginate(15),
             'history' => (clone $base)->where('status', '!=', 'pending')
                 ->where(fn ($q) => $q->where('status', '!=', 'approved')->orWhereNotNull('revoked_at')->orWhere('expires_at', '<=', now()))
@@ -147,7 +180,7 @@ class SecurityCenter extends Component
             default => (clone $base)->where('status', 'pending')->orderBy('id')->paginate(15),
         };
 
-        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts'))
+        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions'))
             ->layout('components.layouts.nova', ['title' => 'Trung tâm bảo mật']);
     }
 }

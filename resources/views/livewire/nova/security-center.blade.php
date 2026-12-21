@@ -23,12 +23,33 @@
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
-            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : '')] as $key => $label)
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập'] as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
             @endforeach
         </div>
 
-        @if($tab === 'alerts')
+        @if($tab === 'sessions')
+            @if($sessions->isEmpty())
+                <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">Không có phiên nào đang hoạt động</p></div>
+            @else
+                <div class="divide-y divide-slate-100">
+                    @foreach($sessions as $session)
+                        <article class="space-y-3 p-4 sm:p-5">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold text-slate-900">{{ $session['user_name'] }}</h3><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{{ $session['staff_code'] }}</span>@if($session['current'])<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Phiên của bạn</span>@endif</div>
+                                <p class="mt-1 text-sm text-slate-600">{{ $session['device'] }} · IP {{ $session['ip'] ?: '—' }} · hoạt động {{ $session['last_active']->diffForHumans() }}</p></div>
+                                @unless($session['current'])<button type="button" wire:click="startSessionRevoke({{ $session['user_id'] }}, '{{ $session['handle'] }}')" class="min-h-11 shrink-0 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Thu hồi phiên</button>@endunless
+                            </div>
+                            @if($actingSession === $session['handle'])
+                                <div class="rounded-xl border border-red-100 bg-red-50/60 p-3"><label class="block text-sm font-medium text-slate-800">Lý do thu hồi<textarea wire:model="note" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Ví dụ: thiết bị lạ, nghi lộ mật khẩu"></textarea></label>
+                                <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmSessionRevoke" class="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">Xác nhận thu hồi</button><button type="button" wire:click="cancelSessionRevoke" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+            <p class="border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">Danh sách gồm các phiên còn hiệu lực của nhân sự NOVA (tối đa 60 phiên gần nhất). Thu hồi sẽ đăng xuất thiết bị đó, ghi nhật ký kiểm toán và gửi thông báo cho người bị thu hồi. Mã phiên không bao giờ hiển thị.</p>
+        @elseif($tab === 'alerts')
             @if($alerts->isEmpty())
                 <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">Chưa có cảnh báo nào</p><p class="mt-1 text-sm text-slate-500">Hệ thống kiểm tra nhật ký theo các ngưỡng bên dưới và sẽ hiện cảnh báo tại đây.</p></div>
             @else

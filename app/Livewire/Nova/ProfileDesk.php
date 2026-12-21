@@ -9,6 +9,9 @@ use App\Models\NovaListingWorkflow;
 use App\Models\NovaStaffRelationship;
 use App\Models\NovaTask;
 use App\Models\RealEstateListing;
+use App\Services\NovaSessionService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 /** The signed-in staff member's own profile: identity, personal activity counters, recent actions and access. */
@@ -38,14 +41,37 @@ class ProfileDesk extends Component
     ];
 
     public string $tab = 'info';
+    public string $sessionMessage = '';
+    public string $sessionError = '';
 
     public function mount(): void { $this->authorizeStaff(); }
 
     public function setTab(string $tab): void
     {
         $this->authorizeStaff();
-        abort_unless(in_array($tab, ['info', 'activity', 'access'], true), 404);
+        abort_unless(in_array($tab, ['info', 'activity', 'access', 'sessions'], true), 404);
         $this->tab = $tab;
+        $this->sessionMessage = '';
+        $this->sessionError = '';
+    }
+
+    public function revokeSession(string $handle, NovaSessionService $service): void
+    {
+        $this->authorizeStaff();
+        $this->sessionMessage = $this->sessionError = '';
+        try {
+            $service->revoke(auth()->user(), (int) auth()->id(), $handle, session()->getId());
+            $this->sessionMessage = 'Đã đăng xuất thiết bị đó.';
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { $this->sessionError = collect($e->errors())->flatten()->first(); }
+    }
+
+    public function revokeOtherSessions(NovaSessionService $service): void
+    {
+        $this->authorizeStaff();
+        $count = $service->revokeOthers(auth()->user(), session()->getId());
+        $this->sessionError = '';
+        $this->sessionMessage = $count > 0 ? "Đã đăng xuất {$count} thiết bị khác." : 'Không có thiết bị nào khác đang đăng nhập.';
     }
 
     private function authorizeStaff(): void
@@ -77,7 +103,10 @@ class ProfileDesk extends Component
             ? NovaAccessRequest::query()->with('listing:id,code,title')->where('requester_id', $id)->orderByDesc('id')->limit(15)->get()
             : collect();
 
+        $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listFor($user, session()->getId()) : collect();
+
         return view('livewire.nova.profile-desk', [
+            'sessions' => $sessions,
             'user' => $user, 'profile' => $profile, 'relationship' => $relationship, 'stats' => $stats,
             'activity' => $activity, 'grants' => $grants,
             'roleLabel' => self::ROLE_LABELS[$profile->nova_role] ?? $profile->nova_role,

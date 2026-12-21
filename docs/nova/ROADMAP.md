@@ -432,3 +432,12 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - New "Cảnh báo" tab in the Security Center (Admin only), computed from the audit log on every view, no new table: ≥ 5 failed or locked sign-ins for one staff code in 1 hour (high), ≥ 3 blocked attempts to read owner contact in 24 hours (high), ≥ 8 owner-contact views in 24 hours, ≥ 40 inventory detail views in 1 hour, ≥ 5 distinct sign-in IP addresses in 24 hours (medium). Alerts only flag; they never lock an account. The tab shows the thresholds and links to the audit log.
 - Still not built from the specification: DENY rules, session management (list and revoke sessions), policy versioning, document-original access. Alerts have no acknowledge/close state yet; add a table if Admin needs one.
 - No schema change.
+
+## Sign-in session management (2026-12-22)
+
+- Source: the remaining "session management" part of the Access Control specification. Sessions are already stored in the `sessions` table (database driver), so no schema change.
+- Everyone: Hồ sơ cá nhân → "Phiên đăng nhập" lists the devices signed in to the account (browser and OS, IP, last activity, "Thiết bị này" marker). A person can sign out any other device, or all other devices at once; the current session can only be ended with the normal sign-out.
+- Admin: Trung tâm bảo mật → "Phiên đăng nhập" lists live sessions of every NOVA staff member (latest 60). Revoking another person's session requires a reason (≥ 5 characters), signs that device out on its next request, writes `session.revoked_by_admin` and notifies the person (type `security`). Admin cannot revoke their own current session from this list.
+- A session id is a credential: it is never rendered. Screens carry an HMAC handle (app key) and the server re-resolves it against the target user's own sessions, so a forged handle for someone else's session does nothing.
+- Audit events: `session.revoked_own`, `session.revoked_others`, `session.revoked_by_admin`.
+- Not built: revoking sessions automatically on password change (there is no self-service password change yet), concurrent-session limits, device naming.
