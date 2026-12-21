@@ -55,6 +55,24 @@ class NovaSessionService
         });
     }
 
+    /** Admin signs another person out of every device at once (lost phone, suspected leak). */
+    public function revokeAllOf(User $actor, int $targetUserId, string $reason): int
+    {
+        if (! $actor->hasNovaRole(['admin'])) throw new AuthorizationException('Chỉ Admin được thu hồi phiên của người khác.');
+        if ($targetUserId === (int) $actor->id) throw ValidationException::withMessages(['session' => 'Hãy dùng nút Đăng xuất hoặc "Đăng xuất thiết bị khác" cho tài khoản của bạn.']);
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5) throw ValidationException::withMessages(['reason' => 'Vui lòng nêu lý do thu hồi (ít nhất 5 ký tự).']);
+
+        return DB::transaction(function () use ($actor, $targetUserId, $reason): int {
+            $count = DB::table('sessions')->where('user_id', $targetUserId)->delete();
+            if ($count > 0) {
+                $this->audit($actor, 'session.revoked_all_by_admin', $targetUserId, ['count' => $count], $reason);
+                $this->notify($targetUserId, 'Mọi phiên đăng nhập của bạn đã bị Admin thu hồi', 'Lý do: ' . $reason . '. Hãy đăng nhập lại; nếu bạn không nhận ra nguyên nhân, hãy đổi mật khẩu với Admin.');
+            }
+            return $count;
+        });
+    }
+
     /** Sign the user out everywhere except the session they are using now. */
     public function revokeOthers(User $actor, string $currentId): int
     {

@@ -18,6 +18,17 @@
         @endforeach
     </section>
 
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tình trạng hệ thống">
+        @foreach([
+            ['Nhân sự đang hoạt động', $stats['staff_active'], 'border-slate-200 bg-white text-slate-700'],
+            ['Phiên đăng nhập đang mở', $stats['sessions_live'], 'border-slate-200 bg-white text-slate-700'],
+            ['Cảnh báo mức cao chưa xử lý', $stats['alerts_high'], $stats['alerts_high'] > 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-700'],
+            ['Tài khoản đang bị tạm khóa', $stats['locked'], $stats['locked'] > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'],
+        ] as [$label, $value, $tone])
+            <article class="rounded-2xl border p-4 {{ $tone }}"><p class="text-xs">{{ $label }}</p><p class="mt-1 text-2xl font-bold">{{ number_format($value) }}</p></article>
+        @endforeach
+    </section>
+
     @if($message)<p role="status" class="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{{ $message }}</p>@endif
     @if($error)<p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ $error }}</p>@endif
 
@@ -89,11 +100,11 @@
                             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-semibold text-slate-900">{{ $session['user_name'] }}</h3><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{{ $session['staff_code'] }}</span>@if($session['current'])<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Phiên của bạn</span>@endif</div>
                                 <p class="mt-1 text-sm text-slate-600">{{ $session['device'] }} · IP {{ $session['ip'] ?: '—' }} · hoạt động {{ $session['last_active']->diffForHumans() }}</p></div>
-                                @unless($session['current'])<button type="button" wire:click="startSessionRevoke({{ $session['user_id'] }}, '{{ $session['handle'] }}')" class="min-h-11 shrink-0 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Thu hồi phiên</button>@endunless
+                                @unless($session['current'])<div class="flex shrink-0 flex-wrap gap-2"><button type="button" wire:click="startSessionRevoke({{ $session['user_id'] }}, '{{ $session['handle'] }}')" class="min-h-11 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Thu hồi phiên</button><button type="button" wire:click="startSessionRevokeAll({{ $session['user_id'] }})" class="min-h-11 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Thu hồi mọi phiên của người này</button></div>@endunless
                             </div>
-                            @if($actingSession === $session['handle'])
+                            @if($actingSession === $session['handle'] || ($actingSession === 'all' && $actingSessionUser === $session['user_id'] && $sessions->firstWhere('user_id', $session['user_id'])['handle'] === $session['handle']))
                                 <div class="rounded-xl border border-red-100 bg-red-50/60 p-3"><label class="block text-sm font-medium text-slate-800">Lý do thu hồi<textarea wire:model="note" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Ví dụ: thiết bị lạ, nghi lộ mật khẩu"></textarea></label>
-                                <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmSessionRevoke" class="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">Xác nhận thu hồi</button><button type="button" wire:click="cancelSessionRevoke" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
+                                <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmSessionRevoke" class="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">{{ $actingSession === 'all' ? 'Xác nhận thu hồi mọi phiên' : 'Xác nhận thu hồi' }}</button><button type="button" wire:click="cancelSessionRevoke" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
                             @endif
                         </article>
                     @endforeach

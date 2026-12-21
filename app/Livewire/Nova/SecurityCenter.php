@@ -6,6 +6,7 @@ use App\Models\NovaAccessRequest;
 use App\Models\NovaAuditLog;
 use App\Models\NovaPasswordResetRequest;
 use App\Models\NovaStaffProfile;
+use Illuminate\Support\Facades\DB;
 use App\Models\User;
 use App\Services\NovaAccessService;
 use App\Services\NovaSessionService;
@@ -101,6 +102,17 @@ class SecurityCenter extends Component
         $this->resetValidation();
     }
 
+    public function startSessionRevokeAll(int $userId): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($userId !== (int) auth()->id() && NovaStaffProfile::query()->where('user_id', $userId)->exists(), 404);
+        $this->actingSession = 'all';
+        $this->actingSessionUser = $userId;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
     public function cancelSessionRevoke(): void
     {
         $this->reset(['actingSession', 'actingSessionUser', 'note']);
@@ -113,6 +125,12 @@ class SecurityCenter extends Component
         abort_unless($this->actingSession && $this->actingSessionUser, 404);
         $this->error = $this->message = '';
         try {
+            if ($this->actingSession === 'all') {
+                $count = $service->revokeAllOf(auth()->user(), $this->actingSessionUser, $this->note);
+                $this->message = $count > 0 ? "Đã thu hồi {$count} phiên. Người dùng bị đăng xuất khỏi mọi thiết bị và nhận thông báo." : 'Người này không còn phiên nào đang hoạt động.';
+                $this->reset(['actingSession', 'actingSessionUser', 'note']);
+                return;
+            }
             $service->revoke(auth()->user(), $this->actingSessionUser, $this->actingSession, session()->getId(), $this->note);
             $this->message = 'Đã thu hồi phiên. Người dùng bị đăng xuất ở lần tải trang tiếp theo và nhận thông báo.';
             $this->reset(['actingSession', 'actingSessionUser', 'note']);
@@ -310,6 +328,11 @@ class SecurityCenter extends Component
             'denied24h' => NovaAuditLog::query()->where('event', 'access.contact_denied')->where('created_at', '>=', now()->subDay())->count(),
         ];
 
+        $stats['staff_active'] = NovaStaffProfile::query()->where('status', 'active')->count();
+        $stats['sessions_live'] = DB::table('sessions')->join('nova_staff_profiles as p', 'p.user_id', '=', 'sessions.user_id')
+            ->where('sessions.last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->timestamp)->count();
+        $stats['alerts_high'] = $alerts->where('acked', false)->where('severity', 'high')->count();
+        $stats['locked'] = NovaStaffProfile::query()->where('locked_until', '>', now())->count();
         $stats['resets'] = NovaPasswordResetRequest::query()->where('status', 'pending')->count();
         $stats['alerts'] = $alerts->where('acked', false)->count();
         $stats['alerts_acked'] = $alerts->where('acked', true)->count();

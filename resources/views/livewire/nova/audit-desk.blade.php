@@ -11,7 +11,7 @@
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <form wire:submit="applyFilters" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+        <form wire:submit="applyFilters" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
             <label class="text-xs font-medium text-slate-600">Nhóm hoạt động
                 <select wire:model="eventGroup" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">
                     <option value="">Tất cả nhóm</option><option value="handover">Bàn giao nhân sự</option><option value="other">Hoạt động khác</option>
@@ -28,15 +28,20 @@
             <label class="text-xs font-medium text-slate-600">Đối tượng
                 <input wire:model="subjectSearch" placeholder="Loại hồ sơ hoặc mã ID" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@error('subjectSearch')<span class="text-red-600">{{ $message }}</span>@enderror
             </label>
+            <label class="text-xs font-medium text-slate-600">Kết quả
+                <select wire:model="resultFilter" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm"><option value="">Tất cả</option><option value="blocked">Bị chặn, thất bại, từ chối, khóa</option><option value="normal">Hoạt động bình thường</option></select>
+                @error('resultFilter')<span class="text-red-600">{{ $message }}</span>@enderror
+            </label>
             <label class="text-xs font-medium text-slate-600">Từ ngày
                 <input type="date" wire:model="dateFrom" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@error('dateFrom')<span class="text-red-600">{{ $message }}</span>@enderror
             </label>
             <label class="text-xs font-medium text-slate-600">Đến ngày
                 <input type="date" wire:model="dateTo" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@error('dateTo')<span class="text-red-600">{{ $message }}</span>@enderror
             </label>
-            <div class="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-6">
+            <div class="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-7">
                 <button class="min-h-11 rounded-xl bg-[#0f3d2e] px-5 py-2 text-sm font-semibold text-white">Lọc nhật ký</button>
                 <button type="button" wire:click="clearFilters" class="min-h-11 rounded-xl border border-slate-200 px-5 py-2 text-sm font-medium text-slate-700">Xóa bộ lọc</button>
+                <button type="button" wire:click="exportCsv" wire:loading.attr="disabled" wire:confirm="Xuất tối đa 5.000 dòng theo bộ lọc hiện tại ra file CSV? Việc xuất cũng được ghi vào nhật ký." class="min-h-11 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-2 text-sm font-medium text-emerald-900">Xuất CSV</button>
                 <span class="self-center text-xs text-slate-500">{{ $filtersApplied ? 'Đang hiển thị kết quả lọc.' : 'Đang hiển thị sự kiện mới nhất.' }}</span>
             </div>
         </form>
