@@ -459,3 +459,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Each alert has a stable key (rule + person, staff code or IP). An acknowledgement covers activity up to the latest event seen when it was made; any newer matching activity re-opens the alert automatically, so a handled alert can never hide a fresh attack.
 - Acknowledged alerts leave the default list and the "Cảnh báo bảo mật" counter; a checkbox shows them again with who handled them, when and why. The key is re-derived on the server from a fresh computation, so a forged call with an unknown key is rejected (404).
 - Not built: assigning an alert to another admin, snooze/mute rules, email or push notification of alerts.
+
+## Forced password change for admin-chosen passwords (2026-12-23)
+
+- `nova_staff_profiles.password_change_required_at` is set when Admin creates a new account with a password they typed (staff creation form) and when the CLI `nova:staff-set-password` resets one. Accounts that already existed, or existing website users given a NOVA profile with their own password, are not flagged.
+- While the flag is set, `EnsureNovaStaffAccess` sends every NOVA page except Hồ sơ cá nhân to the profile page, which opens on the "Đổi mật khẩu" tab with an explanatory banner. Logout still works. The middleware is also registered as Livewire persistent middleware, so a page that was already open cannot keep acting after the flag is set (this also applies to suspended/ended profiles).
+- Changing the password (existing rules: current password, ≥ 12 characters, different, no staff code) clears the flag, signs out other devices and audits `auth.password_changed` with `was_required`.
+- Not built: an Admin button to force a change for someone (today it only happens through creation and the CLI reset), password expiry/rotation.

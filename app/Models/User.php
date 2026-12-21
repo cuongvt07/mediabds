@@ -154,6 +154,12 @@ class User extends Authenticatable
         return $this->novaStaffProfile?->status === 'active';
     }
 
+    /** True while an admin/CLI-chosen password has not yet been replaced by the person's own. */
+    public function mustChangeNovaPassword(): bool
+    {
+        return $this->hasActiveNovaProfile() && $this->novaStaffProfile->password_change_required_at !== null;
+    }
+
     public function hasNovaRole(array $roles): bool
     {
         return $this->hasActiveNovaProfile()

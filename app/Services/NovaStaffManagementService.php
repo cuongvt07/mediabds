@@ -34,6 +34,7 @@ class NovaStaffManagementService
 
         return DB::transaction(function () use ($actor, $data): NovaStaffProfile {
             $user = User::query()->where('phone', $data['phone'])->lockForUpdate()->first();
+            $passwordChosenByAdmin = false;
 
             if ($user && $user->novaStaffProfile()->exists()) {
                 throw ValidationException::withMessages(['phone' => 'Tài khoản này đã có hồ sơ NOVA.']);
@@ -50,6 +51,7 @@ class NovaStaffManagementService
                     'email' => $data['email'] ?: null,
                     'password' => Hash::make($data['password']),
                 ]);
+                $passwordChosenByAdmin = true;
             } else {
                 $user->forceFill(['name' => $data['name']])->save();
             }
@@ -77,6 +79,7 @@ class NovaStaffManagementService
                 'recruiter_user_id' => $recruiterId,
                 'created_by_user_id' => $actor->id,
                 'activated_at' => $status === 'active' ? now() : null,
+                'password_change_required_at' => $passwordChosenByAdmin ? now() : null,
             ]);
 
             if ($managerId) {

@@ -50,7 +50,11 @@ class ProfileDesk extends Component
     public string $sessionMessage = '';
     public string $sessionError = '';
 
-    public function mount(): void { $this->authorizeStaff(); }
+    public function mount(): void
+    {
+        $this->authorizeStaff();
+        if (auth()->user()->mustChangeNovaPassword()) $this->tab = 'password';
+    }
 
     public function setTab(string $tab): void
     {
@@ -97,14 +101,16 @@ class ProfileDesk extends Component
             return;
         }
         RateLimiter::clear($key);
+        $wasForced = $user->mustChangeNovaPassword();
         $user->forceFill(['password' => $this->newPassword])->save();
+        $user->novaStaffProfile?->forceFill(['password_change_required_at' => null])->save();
         $signedOut = $sessions->revokeOthers($user, session()->getId());
         \App\Models\NovaAuditLog::query()->create([
             'actor_user_id' => $user->id, 'event' => 'auth.password_changed', 'subject_type' => \App\Models\User::class, 'subject_id' => $user->id,
-            'new_values' => ['other_sessions_signed_out' => $signedOut], 'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now(),
+            'new_values' => ['other_sessions_signed_out' => $signedOut, 'was_required' => $wasForced], 'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now(),
         ]);
         $this->reset(['currentPassword', 'newPassword', 'newPassword_confirmation']);
-        $this->passwordMessage = 'Đã đổi mật khẩu.' . ($signedOut > 0 ? " {$signedOut} thiết bị khác đã bị đăng xuất." : '');
+        $this->passwordMessage = ($wasForced ? 'Đã đổi mật khẩu. Bạn có thể dùng đầy đủ NOVA ngay bây giờ.' : 'Đã đổi mật khẩu.') . ($signedOut > 0 ? " {$signedOut} thiết bị khác đã bị đăng xuất." : '');
     }
 
     public function revokeSession(string $handle, NovaSessionService $service): void

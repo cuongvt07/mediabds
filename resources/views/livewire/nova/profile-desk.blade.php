@@ -19,6 +19,10 @@
         </div>
     </section>
 
+    @if(auth()->user()->mustChangeNovaPassword())
+        <div role="alert" class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p class="font-semibold">Bạn cần đổi mật khẩu trước khi dùng NOVA</p><p>Mật khẩu hiện tại do quản trị viên đặt cho bạn. Hãy chọn mật khẩu riêng ở tab "Đổi mật khẩu" bên dưới; các chức năng khác sẽ mở lại ngay sau khi đổi xong.</p></div>
+    @endif
+
     <section class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Hồ sơ cá nhân">

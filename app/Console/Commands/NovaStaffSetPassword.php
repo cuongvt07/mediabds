@@ -49,12 +49,14 @@ class NovaStaffSetPassword extends Command
                 ->forceFill(['password' => Hash::make($password), 'remember_token' => null])
                 ->save();
 
+            $profile->forceFill(['password_change_required_at' => now()])->save();
+
             NovaAuditLog::query()->create([
                 'actor_user_id' => null,
                 'event' => 'staff.password_reset.cli',
                 'subject_type' => NovaStaffProfile::class,
                 'subject_id' => $profile->id,
-                'new_values' => ['user_id' => $profile->user_id, 'staff_code' => $profile->staff_code],
+                'new_values' => ['user_id' => $profile->user_id, 'staff_code' => $profile->staff_code, 'must_change_on_next_login' => true],
                 'reason' => 'Đặt mật khẩu qua CLI; không ghi mật khẩu vào audit log.',
                 'created_at' => now(),
             ]);

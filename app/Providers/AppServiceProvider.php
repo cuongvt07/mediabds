@@ -25,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(RealEstateListing::class, ListingPolicy::class);
 
+        // Livewire update calls skip route middleware unless listed here; this keeps the forced password change (and
+        // suspended/ended profiles) from being bypassed through a page that was already open.
+        \Livewire\Livewire::addPersistentMiddleware([\App\Http\Middleware\EnsureNovaStaffAccess::class]);
+
         Gate::define('nova.access', fn (User $user): bool =>
             $user->hasActiveNovaProfile()
             && $user->hasVerifiedNovaSession()

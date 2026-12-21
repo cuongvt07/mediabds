@@ -22,6 +22,11 @@ class EnsureNovaStaffAccess
             abort(403, 'Phiên đăng nhập NOVA chưa được xác minh.');
         }
 
+        // Until the person replaces a password someone else chose, the only usable page is their profile.
+        if ($user->mustChangeNovaPassword() && ! $request->routeIs('nova.profile')) {
+            return redirect()->route('nova.profile');
+        }
+
         return $next($request);
     }
 }
