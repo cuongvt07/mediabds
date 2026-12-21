@@ -79,7 +79,7 @@ class AuditDesk extends Component
 
         $events = NovaAuditLog::query()->select('event')->distinct()->orderBy('event')->pluck('event');
         $eventLabels = [
-            'auth.login.succeeded' => 'Đăng nhập NOVA thành công',
+            'auth.login.succeeded' => 'Đăng nhập NOVA thành công', 'auth.login.failed' => 'Đăng nhập NOVA thất bại', 'auth.login.locked' => 'Tạm khóa đăng nhập do thử sai nhiều lần',
             'staff.bootstrap_admin' => 'Khởi tạo tài khoản Admin',
             'staff.created' => 'Tạo hồ sơ nhân sự',
             'staff.password_reset.cli' => 'Đặt lại mật khẩu nhân sự',

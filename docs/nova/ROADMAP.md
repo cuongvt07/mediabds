@@ -425,3 +425,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Commission policy and expected-commission panels from the mockup are intentionally not built (the split is still undecided). "Save draft" and the map picker are not built either.
 - Deployment note: run `php artisan migrate` (adds `nova_apartment_details`); no existing table changes.
 - Lesson: lint the compiled Blade output (`compileString`) before deploying; a glued `@else@if` or `@endif@endif` broke the intake view once.
+
+## Security alerts and failed-login audit (2026-12-22)
+
+- Source: the remaining part of the Access Control specification set (security alerts). Failed sign-ins were not audited before. `auth.login.failed` (who was attempted, never the password) and a single `auth.login.locked` per lockout window are now written; the audit desk has Vietnamese labels for both.
+- New "Cảnh báo" tab in the Security Center (Admin only), computed from the audit log on every view, no new table: ≥ 5 failed or locked sign-ins for one staff code in 1 hour (high), ≥ 3 blocked attempts to read owner contact in 24 hours (high), ≥ 8 owner-contact views in 24 hours, ≥ 40 inventory detail views in 1 hour, ≥ 5 distinct sign-in IP addresses in 24 hours (medium). Alerts only flag; they never lock an account. The tab shows the thresholds and links to the audit log.
+- Still not built from the specification: DENY rules, session management (list and revoke sessions), policy versioning, document-original access. Alerts have no acknowledge/close state yet; add a table if Admin needs one.
+- No schema change.

@@ -5,6 +5,7 @@ namespace App\Livewire\Nova\Auth;
 use App\Models\NovaAuditLog;
 use App\Models\NovaStaffProfile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -35,6 +36,8 @@ class Login extends Component
 
         $key = 'nova-login:' . Str::lower(trim($this->staffCode)) . '|' . request()->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
+            // One lockout record per window, so an attacker cannot flood the audit table.
+            if (Cache::add($key . ':lock-logged', 1, 60)) $this->auditFailure('auth.login.locked', null);
             $this->addError('credentials', 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ rồi thử lại.');
             return;
         }
@@ -51,6 +54,7 @@ class Login extends Component
         $isPlaceholderPassword = $user && Hash::check('password', $user->password);
 
         if (! $user || ! $validPassword || $isPlaceholderPassword) {
+            $this->auditFailure('auth.login.failed', $user?->id);
             $this->addError('credentials', 'Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được kích hoạt đầy đủ.');
             $this->reset('password');
             return;
@@ -76,6 +80,19 @@ class Login extends Component
         ]);
 
         return redirect()->intended(route('nova.home'));
+    }
+
+    /** Records who tried, never what was typed as a password. */
+    private function auditFailure(string $event, ?int $userId): void
+    {
+        NovaAuditLog::query()->create([
+            'actor_user_id' => $userId,
+            'event' => $event,
+            'new_values' => ['staff_code' => Str::limit(preg_replace('/[^\P{C}]/u', '', trim($this->staffCode)), 64, '')],
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'created_at' => now(),
+        ]);
     }
 
     public function render()

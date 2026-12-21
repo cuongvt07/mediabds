@@ -5,13 +5,14 @@
         <p class="mt-1 text-xs text-slate-500">Duyệt yêu cầu xem thông tin chủ nhà, theo dõi quyền đang hiệu lực và thu hồi khi cần. Người gửi không thể tự duyệt yêu cầu của mình.</p>
     </section>
 
-    <section class="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Tổng quan bảo mật">
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-6" aria-label="Tổng quan bảo mật">
         @foreach([
             ['Chờ duyệt', $stats['pending'], $stats['pending'] > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'],
             ['Quyền đang hiệu lực', $stats['active'], 'border-emerald-200 bg-emerald-50 text-emerald-900'],
             ['Sắp hết hạn (≤ 1 giờ)', $stats['expiring'], 'border-slate-200 bg-white text-slate-700'],
             ['Lượt xem liên hệ 24 giờ', $stats['views24h'], 'border-slate-200 bg-white text-slate-700'],
             ['Truy cập bị chặn 24 giờ', $stats['denied24h'], $stats['denied24h'] > 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-700'],
+            ['Cảnh báo bảo mật', $stats['alerts'], $stats['alerts'] > 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-700'],
         ] as [$label, $value, $tone])
             <article class="rounded-2xl border p-4 {{ $tone }}"><p class="text-xs">{{ $label }}</p><p class="mt-1 text-2xl font-bold">{{ number_format($value) }}</p></article>
         @endforeach
@@ -22,12 +23,30 @@
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
-            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử'] as $key => $label)
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : '')] as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
             @endforeach
         </div>
 
-        @if($rows->isEmpty())
+        @if($tab === 'alerts')
+            @if($alerts->isEmpty())
+                <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">Chưa có cảnh báo nào</p><p class="mt-1 text-sm text-slate-500">Hệ thống kiểm tra nhật ký theo các ngưỡng bên dưới và sẽ hiện cảnh báo tại đây.</p></div>
+            @else
+                <div class="divide-y divide-slate-100">
+                    @foreach($alerts as $alert)
+                        <article class="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $alert['severity'] === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900' }}">{{ $alert['severity'] === 'high' ? 'Cao' : 'Trung bình' }}</span><h3 class="font-semibold text-slate-900">{{ $alert['title'] }}</h3></div>
+                                <p class="mt-1 text-sm text-slate-700">{{ $alert['actor_name'] ?? ('Mã nhân viên: '.($alert['code'] ?: '—')) }} · {{ $alert['detail'] }}</p>
+                                <p class="mt-0.5 text-xs text-slate-500">Lần gần nhất: {{ \Illuminate\Support\Carbon::parse($alert['last_at'])->format('H:i d/m/Y') }}</p>
+                            </div>
+                            <a href="{{ route('nova.audit') }}" class="shrink-0 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Xem nhật ký</a>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+            <p class="border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">Ngưỡng hiện tại: ≥ 5 lần đăng nhập sai/bị khóa trong 1 giờ · ≥ 3 lần bị chặn xem thông tin chủ nhà trong 24 giờ · ≥ 8 lượt xem thông tin chủ nhà trong 24 giờ · ≥ 40 lượt xem chi tiết sản phẩm trong 1 giờ · ≥ 5 địa chỉ IP đăng nhập trong 24 giờ. Cảnh báo chỉ để theo dõi, không tự khóa tài khoản.</p>
+        @elseif($rows->isEmpty())
             <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">{{ ['pending' => 'Không có yêu cầu nào đang chờ duyệt', 'active' => 'Chưa có quyền nào đang hiệu lực', 'history' => 'Chưa có lịch sử xử lý'][$tab] }}</p><p class="mt-1 text-sm text-slate-500">Yêu cầu mới xuất hiện khi nhân sự xin xem thông tin chủ nhà ở Kho bất động sản.</p></div>
         @else
             <div class="divide-y divide-slate-100">
