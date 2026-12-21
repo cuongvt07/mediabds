@@ -197,4 +197,12 @@ class AccessGrantTest extends TestCase
         $this->assertSame('suspended', NovaStaffProfile::query()->where('user_id', $target->id)->value('status'));
         $this->assertSame(0, DB::table('sessions')->where('user_id', $target->id)->count());
     }
+
+    public function test_an_issued_staff_code_cannot_be_changed(): void
+    {
+        $profile = $this->staff('ctv')->novaStaffProfile;
+
+        $this->expectException(\LogicException::class);
+        $profile->forceFill(['staff_code' => 'DA-DOI-MA'])->save();
+    }
 }

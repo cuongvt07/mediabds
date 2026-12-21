@@ -13,6 +13,8 @@ class CustomerPhoneTest extends TestCase
 {
     use BuildsNovaData, RefreshDatabase;
 
+    private static int $seq = 1000;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -22,7 +24,7 @@ class CustomerPhoneTest extends TestCase
     private function customer(int $assignee): Customer
     {
         $c = new Customer();
-        $c->forceFill(['code' => 'KH' . random_int(1000, 9999), 'name' => 'Khách thử', 'phone' => '0987654321', 'assigned_user_id' => $assignee])->save();
+        $c->forceFill(['code' => 'KH' . (++self::$seq), 'name' => 'Khách thử', 'phone' => '0987654321', 'assigned_user_id' => $assignee])->save();
 
         return $c;
     }

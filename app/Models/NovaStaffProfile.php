@@ -13,6 +13,16 @@ class NovaStaffProfile extends Model
 
     protected $guarded = [];
 
+    /** A staff code is an identity: once issued it is never changed or reused (history and audit rows refer to it). */
+    protected static function booted(): void
+    {
+        static::updating(function (self $profile) {
+            if ($profile->isDirty('staff_code') && $profile->getOriginal('staff_code') !== null) {
+                throw new \LogicException('Mã nhân viên đã cấp không được thay đổi.');
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['activated_at' => 'datetime', 'password_change_required_at' => 'datetime', 'locked_until' => 'datetime'];
