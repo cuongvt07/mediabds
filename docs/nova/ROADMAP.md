@@ -452,3 +452,10 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 
 - Review finding: `auth.login.failed` stored whatever was typed in the staff-code box, which could be a password pasted into the wrong field. It now stores the code only when it matches a real staff profile; anything else is kept as `không rõ #<8-character keyed hash>` (still groups repeated attempts, cannot be read back).
 - New alert rule: ≥ 10 failed or locked sign-ins from one IP address in 1 hour (high), which also catches staff-code guessing.
+
+## Acknowledging security alerts (2026-12-22)
+
+- Trung tâm bảo mật → Cảnh báo: Admin can mark an alert "đã xử lý" with a required note (5–500 characters). The acknowledgement is an audit event (`security.alert_acknowledged`, shown in the audit log) — no new table.
+- Each alert has a stable key (rule + person, staff code or IP). An acknowledgement covers activity up to the latest event seen when it was made; any newer matching activity re-opens the alert automatically, so a handled alert can never hide a fresh attack.
+- Acknowledged alerts leave the default list and the "Cảnh báo bảo mật" counter; a checkbox shows them again with who handled them, when and why. The key is re-derived on the server from a fresh computation, so a forged call with an unknown key is rejected (404).
+- Not built: assigning an alert to another admin, snooze/mute rules, email or push notification of alerts.

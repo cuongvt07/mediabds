@@ -24,6 +24,8 @@ class SecurityCenter extends Component
     public string $error = '';
     public ?string $actingSession = null;
     public ?int $actingSessionUser = null;
+    public ?string $actingAlert = null;
+    public bool $showAcked = false;
 
     public function mount(): void
     {
@@ -110,6 +112,42 @@ class SecurityCenter extends Component
         catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
     }
 
+    public function startAlertAck(string $key): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->alerts()->contains(fn ($a) => $a['key'] === $key && ! $a['acked']), 404);
+        $this->actingAlert = $key;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function cancelAlertAck(): void
+    {
+        $this->reset(['actingAlert', 'note']);
+        $this->resetValidation();
+    }
+
+    public function confirmAlertAck(): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->actingAlert, 404);
+        $this->error = $this->message = '';
+        $this->validate(['note' => ['required', 'string', 'min:5', 'max:500']], ['note.required' => 'Hãy ghi ngắn gọn cách bạn đã xử lý hoặc lý do bỏ qua.', 'note.min' => 'Ghi chú cần ít nhất 5 ký tự.', 'note.max' => 'Ghi chú tối đa 500 ký tự.'], ['note' => 'ghi chú']);
+
+        // Take the alert from a fresh computation, never from client input, so up_to reflects the real latest activity.
+        $alert = $this->alerts()->first(fn ($a) => $a['key'] === $this->actingAlert && ! $a['acked']);
+        abort_unless($alert, 404);
+
+        NovaAuditLog::query()->create([
+            'actor_user_id' => auth()->id(), 'event' => 'security.alert_acknowledged', 'subject_type' => $alert['actor_id'] ? User::class : null, 'subject_id' => $alert['actor_id'],
+            'reason' => trim($this->note), 'new_values' => ['key' => $alert['key'], 'title' => $alert['title'], 'up_to' => $alert['last_at'], 'subject' => $alert['actor_name'] ?? $alert['code'] ?? null],
+            'ip_address' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'created_at' => now(),
+        ]);
+        $this->message = 'Đã đánh dấu đã xử lý. Nếu có thêm hoạt động đáng ngờ mới sau thời điểm này, cảnh báo sẽ tự hiện lại.';
+        $this->reset(['actingAlert', 'note']);
+    }
+
     private function authorizeAdmin(): void
     {
         abort_unless(auth()->user()?->hasNovaRole(['admin']) && auth()->user()->hasVerifiedNovaSession(), 403);
@@ -134,31 +172,43 @@ class SecurityCenter extends Component
         ];
         foreach ($rules as [$event, $since, $min, $severity, $title, $unit]) {
             foreach ($grouped($event, $since, $min) as $row) {
-                $alerts->push(['severity' => $severity, 'title' => $title, 'actor_id' => (int) $row->actor_user_id, 'detail' => $row->total . ' ' . $unit, 'last_at' => $row->last_at]);
+                $alerts->push(['key' => sha1($event . '|' . $row->actor_user_id), 'severity' => $severity, 'title' => $title, 'actor_id' => (int) $row->actor_user_id, 'detail' => $row->total . ' ' . $unit, 'last_at' => $row->last_at]);
             }
         }
 
         $ips = NovaAuditLog::query()->where('event', 'auth.login.succeeded')->where('created_at', '>=', $day)->whereNotNull('actor_user_id')
             ->selectRaw('actor_user_id, count(distinct ip_address) as ips, max(created_at) as last_at')->groupBy('actor_user_id')->havingRaw('count(distinct ip_address) >= 5')->get();
         foreach ($ips as $row) {
-            $alerts->push(['severity' => 'medium', 'title' => 'Đăng nhập từ nhiều địa chỉ IP khác nhau', 'actor_id' => (int) $row->actor_user_id, 'detail' => $row->ips . ' địa chỉ IP trong 24 giờ', 'last_at' => $row->last_at]);
+            $alerts->push(['key' => sha1('multi_ip|' . $row->actor_user_id), 'severity' => 'medium', 'title' => 'Đăng nhập từ nhiều địa chỉ IP khác nhau', 'actor_id' => (int) $row->actor_user_id, 'detail' => $row->ips . ' địa chỉ IP trong 24 giờ', 'last_at' => $row->last_at]);
         }
 
         $codes = NovaAuditLog::query()->whereIn('event', ['auth.login.failed', 'auth.login.locked'])->where('created_at', '>=', $hour)
             ->selectRaw("json_unquote(json_extract(new_values, '$.staff_code')) as code, count(*) as total, max(created_at) as last_at")->groupBy('code')->havingRaw('count(*) >= 5')->get();
         foreach ($codes as $row) {
-            $alerts->push(['severity' => 'high', 'title' => 'Đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => $row->code, 'detail' => $row->total . ' lần thất bại hoặc bị khóa trong 1 giờ', 'last_at' => $row->last_at]);
+            $alerts->push(['key' => sha1('failed_code|' . $row->code), 'severity' => 'high', 'title' => 'Đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => $row->code, 'detail' => $row->total . ' lần thất bại hoặc bị khóa trong 1 giờ', 'last_at' => $row->last_at]);
         }
 
         $byIp = NovaAuditLog::query()->whereIn('event', ['auth.login.failed', 'auth.login.locked'])->where('created_at', '>=', $hour)->whereNotNull('ip_address')
             ->selectRaw('ip_address, count(*) as total, count(distinct json_unquote(json_extract(new_values, \'$.staff_code\'))) as codes, max(created_at) as last_at')->groupBy('ip_address')->havingRaw('count(*) >= 10')->get();
         foreach ($byIp as $row) {
-            $alerts->push(['severity' => 'high', 'title' => 'Một địa chỉ IP thử đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => 'IP ' . $row->ip_address, 'detail' => $row->total . ' lần thất bại hoặc bị khóa, ' . $row->codes . ' mã khác nhau, trong 1 giờ', 'last_at' => $row->last_at]);
+            $alerts->push(['key' => sha1('failed_ip|' . $row->ip_address), 'severity' => 'high', 'title' => 'Một địa chỉ IP thử đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => 'IP ' . $row->ip_address, 'detail' => $row->total . ' lần thất bại hoặc bị khóa, ' . $row->codes . ' mã khác nhau, trong 1 giờ', 'last_at' => $row->last_at]);
         }
 
+        // An acknowledgement covers activity up to the moment it was made; newer activity re-opens the alert.
+        $acks = NovaAuditLog::query()->with('actor:id,name')->where('event', 'security.alert_acknowledged')->where('created_at', '>=', now()->subDays(2))
+            ->orderBy('id')->get()->keyBy(fn ($log) => $log->new_values['key'] ?? '');
+
         $names = User::query()->whereIn('id', $alerts->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
-        return $alerts->map(fn ($a) => $a + ['actor_name' => $a['actor_id'] ? ($names[$a['actor_id']] ?? 'Nhân sự đã xóa') : null])
-            ->sortBy([fn ($a, $b) => ($a['severity'] === 'high' ? 0 : 1) <=> ($b['severity'] === 'high' ? 0 : 1), fn ($a, $b) => strcmp((string) $b['last_at'], (string) $a['last_at'])])->values();
+        return $alerts->map(function ($a) use ($acks, $names) {
+            $ack = $acks->get($a['key']);
+            $acked = $ack && strcmp((string) ($ack->new_values['up_to'] ?? ''), (string) $a['last_at']) >= 0;
+            return $a + [
+                'actor_name' => $a['actor_id'] ? ($names[$a['actor_id']] ?? 'Nhân sự đã xóa') : null,
+                'acked' => $acked, 'acked_by' => $acked ? ($ack->actor?->name ?: 'Admin đã xóa') : null,
+                'acked_at' => $acked ? $ack->created_at : null, 'acked_reason' => $acked ? $ack->reason : null,
+            ];
+        })
+            ->sortBy([fn ($a, $b) => $a['acked'] <=> $b['acked'], fn ($a, $b) => ($a['severity'] === 'high' ? 0 : 1) <=> ($b['severity'] === 'high' ? 0 : 1), fn ($a, $b) => strcmp((string) $b['last_at'], (string) $a['last_at'])])->values();
     }
 
     public function render()
@@ -175,7 +225,8 @@ class SecurityCenter extends Component
             'denied24h' => NovaAuditLog::query()->where('event', 'access.contact_denied')->where('created_at', '>=', now()->subDay())->count(),
         ];
 
-        $stats['alerts'] = $alerts->count();
+        $stats['alerts'] = $alerts->where('acked', false)->count();
+        $stats['alerts_acked'] = $alerts->where('acked', true)->count();
         $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listAll(session()->getId()) : collect();
         $rows = match ($this->tab) {
             'alerts', 'sessions' => null,

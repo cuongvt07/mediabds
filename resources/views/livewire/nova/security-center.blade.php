@@ -50,18 +50,35 @@
             @endif
             <p class="border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">Danh sách gồm các phiên còn hiệu lực của nhân sự NOVA (tối đa 60 phiên gần nhất). Thu hồi sẽ đăng xuất thiết bị đó, ghi nhật ký kiểm toán và gửi thông báo cho người bị thu hồi. Mã phiên không bao giờ hiển thị.</p>
         @elseif($tab === 'alerts')
-            @if($alerts->isEmpty())
-                <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">Chưa có cảnh báo nào</p><p class="mt-1 text-sm text-slate-500">Hệ thống kiểm tra nhật ký theo các ngưỡng bên dưới và sẽ hiện cảnh báo tại đây.</p></div>
+            @php($visibleAlerts = $showAcked ? $alerts : $alerts->where('acked', false))
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 sm:px-5">
+                <p class="text-sm text-slate-600">{{ $stats['alerts'] }} cảnh báo cần xử lý@if($stats['alerts_acked']) · {{ $stats['alerts_acked'] }} đã xử lý@endif</p>
+                @if($stats['alerts_acked'])<label class="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" wire:model.live="showAcked" class="h-4 w-4 rounded border-slate-300"> Hiện cả cảnh báo đã xử lý</label>@endif
+            </div>
+            @if($visibleAlerts->isEmpty())
+                <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">{{ $alerts->isEmpty() ? 'Chưa có cảnh báo nào' : 'Không còn cảnh báo nào cần xử lý' }}</p><p class="mt-1 text-sm text-slate-500">Hệ thống kiểm tra nhật ký theo các ngưỡng bên dưới và sẽ hiện cảnh báo tại đây.</p></div>
             @else
                 <div class="divide-y divide-slate-100">
-                    @foreach($alerts as $alert)
-                        <article class="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $alert['severity'] === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900' }}">{{ $alert['severity'] === 'high' ? 'Cao' : 'Trung bình' }}</span><h3 class="font-semibold text-slate-900">{{ $alert['title'] }}</h3></div>
-                                <p class="mt-1 text-sm text-slate-700">{{ $alert['actor_name'] ?? ('Mã nhân viên: '.($alert['code'] ?: '—')) }} · {{ $alert['detail'] }}</p>
-                                <p class="mt-0.5 text-xs text-slate-500">Lần gần nhất: {{ \Illuminate\Support\Carbon::parse($alert['last_at'])->format('H:i d/m/Y') }}</p>
+                    @foreach($visibleAlerts as $alert)
+                        <article wire:key="alert-{{ $alert['key'] }}" class="space-y-3 p-4 sm:p-5 {{ $alert['acked'] ? 'bg-slate-50/70' : '' }}">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $alert['severity'] === 'high' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900' }}">{{ $alert['severity'] === 'high' ? 'Cao' : 'Trung bình' }}</span>@if($alert['acked'])<span class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Đã xử lý</span>@endif<h3 class="font-semibold text-slate-900">{{ $alert['title'] }}</h3></div>
+                                    <p class="mt-1 text-sm text-slate-700">{{ $alert['actor_name'] ?? ('Mã nhân viên: '.($alert['code'] ?: '—')) }} · {{ $alert['detail'] }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-500">Lần gần nhất: {{ \Illuminate\Support\Carbon::parse($alert['last_at'])->format('H:i d/m/Y') }}</p>
+                                    @if($alert['acked'])<p class="mt-1 text-xs text-emerald-800">{{ $alert['acked_by'] }} đánh dấu đã xử lý lúc {{ $alert['acked_at']->format('H:i d/m/Y') }}: {{ $alert['acked_reason'] }}</p>@endif
+                                </div>
+                                <div class="flex shrink-0 flex-wrap gap-2">
+                                    @unless($alert['acked'])<button type="button" wire:click="startAlertAck('{{ $alert['key'] }}')" class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">Đánh dấu đã xử lý</button>@endunless
+                                    <a href="{{ route('nova.audit') }}" class="flex min-h-11 items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Xem nhật ký</a>
+                                </div>
                             </div>
-                            <a href="{{ route('nova.audit') }}" class="shrink-0 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Xem nhật ký</a>
+                            @if($actingAlert === $alert['key'])
+                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><label class="block text-sm font-medium text-slate-800">Ghi chú xử lý (bắt buộc)<textarea wire:model="note" rows="2" maxlength="500" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Ví dụ: đã liên hệ nhân sự, đúng thao tác công việc"></textarea></label>
+                                @error('note')<p role="alert" class="mt-1 text-sm font-medium text-red-700">{{ $message }}</p>@enderror
+                                <p class="mt-1 text-xs text-slate-500">Cảnh báo sẽ hiện lại nếu có thêm hoạt động đáng ngờ mới sau thời điểm này.</p>
+                                <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmAlertAck" class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Xác nhận</button><button type="button" wire:click="cancelAlertAck" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
+                            @endif
                         </article>
                     @endforeach
                 </div>
