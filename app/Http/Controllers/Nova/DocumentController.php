@@ -8,6 +8,7 @@ use App\Models\NovaListingWorkflow;
 use App\Models\RealEstateListing;
 use App\Services\NovaAccessService;
 use App\Services\NovaDemoRules;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -25,6 +26,7 @@ class DocumentController extends Controller
         $workflow = NovaListingWorkflow::query()->where('listing_id', $model->id)->firstOrFail();
         $paths = NovaAccessService::documentPaths($workflow);
         abort_unless(isset($paths[$index]), 404);
+        try { $access->throttleSensitive($actor, $model, 'document'); } catch (AuthorizationException $e) { abort(429, $e->getMessage()); }
 
         $log = fn (string $event, array $new, ?string $reason = null) => NovaAuditLog::query()->create([
             'actor_user_id' => $actor->id, 'event' => $event, 'subject_type' => RealEstateListing::class, 'subject_id' => $model->id,

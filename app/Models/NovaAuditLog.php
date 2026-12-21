@@ -11,6 +11,13 @@ class NovaAuditLog extends Model
 
     protected $guarded = [];
 
+    /** The audit trail is append-only: rows are never edited or removed through the application. */
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new \LogicException('Nhật ký kiểm toán không được sửa.'));
+        static::deleting(fn () => throw new \LogicException('Nhật ký kiểm toán không được xóa.'));
+    }
+
     protected function casts(): array
     {
         return [

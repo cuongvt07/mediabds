@@ -15,7 +15,7 @@ class NovaStaffProfile extends Model
 
     protected function casts(): array
     {
-        return ['activated_at' => 'datetime', 'password_change_required_at' => 'datetime'];
+        return ['activated_at' => 'datetime', 'password_change_required_at' => 'datetime', 'locked_until' => 'datetime'];
     }
 
     public function user(): BelongsTo

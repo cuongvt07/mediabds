@@ -10,7 +10,9 @@ use App\Models\NovaStaffProfile;
 use App\Models\RealEstateListing;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -32,6 +34,8 @@ class NovaAccessService
         'negotiate' => 'Hỗ trợ thương lượng',
     ];
     private const MAX_PENDING_PER_USER = 5;
+    /** Contact reveals plus document opens one person may make per minute. */
+    public const SENSITIVE_PER_MINUTE = 20;
 
     /** Direct visibility: Admin, or the staff member recorded as the source/owner of the listing. */
     public function hasDirectContactAccess(User $actor, NovaListingWorkflow $workflow): bool
@@ -191,6 +195,7 @@ class NovaAccessService
         $this->assertStaff($actor);
         $listing = RealEstateListing::query()->novaInventory()->whereKey($listingId)->firstOrFail();
         $workflow = NovaListingWorkflow::query()->where('listing_id', $listing->id)->firstOrFail();
+        $this->throttleSensitive($actor, $listing, 'contact');
         if ($deny = app(NovaDemoRules::class)->deny($actor, $listing, 'contact.view')) {
             $this->auditSubject($actor, 'access.contact_denied', $listing, ['listing_code' => $listing->code, 'rule' => $deny['rule'], 'policy' => app(NovaDemoRules::class)->version()], $deny['message']);
             throw new AuthorizationException($deny['message']);
@@ -204,6 +209,22 @@ class NovaAccessService
             'listing_code' => $listing->code, 'via' => $grant ? 'grant' : 'direct', 'grant_id' => $grant?->id,
         ] + (app(NovaDemoRules::class)->enabled() ? ['policy' => app(NovaDemoRules::class)->version()] : []), null);
         return ['name' => $workflow->owner_name, 'phone' => $workflow->owner_phone, 'expires_at' => $grant?->expires_at];
+    }
+
+    /**
+     * Caps how fast one person can pull protected data (contact details, original papers), so a stolen session or a
+     * script cannot harvest the warehouse. Hitting the cap is audited and feeds the security alerts.
+     */
+    public function throttleSensitive(User $actor, RealEstateListing $listing, string $what): void
+    {
+        $key = 'nova-sensitive:' . $actor->id;
+        if (RateLimiter::tooManyAttempts($key, self::SENSITIVE_PER_MINUTE)) {
+            if (Cache::add($key . ':logged', 1, 60)) {
+                $this->auditSubject($actor, 'access.rate_limited', $listing, ['listing_code' => $listing->code, 'target' => $what], 'Thao tác xem dữ liệu nhạy cảm quá nhanh.');
+            }
+            throw new AuthorizationException('Bạn đang thao tác quá nhanh. Vui lòng chờ một phút rồi thử lại.');
+        }
+        RateLimiter::hit($key, 60);
     }
 
     /** PDF originals attached at intake. Paths never leave the server; screens only see the index in this list. @return list<string> */

@@ -199,7 +199,7 @@ class NovaStaffManagementService
 
             $temporary = $this->temporaryPassword();
             User::query()->whereKey($profile->user_id)->lockForUpdate()->firstOrFail()->forceFill(['password' => $temporary, 'remember_token' => null])->save();
-            $profile->forceFill(['password_change_required_at' => now()])->save();
+            $profile->forceFill(['password_change_required_at' => now(), 'failed_login_count' => 0, 'locked_until' => null])->save();
             $signedOut = DB::table('sessions')->where('user_id', $profile->user_id)->delete();
             NovaPasswordResetRequest::query()->where('staff_user_id', $profile->user_id)->where('status', 'pending')
                 ->update(['status' => 'done', 'handled_by_user_id' => $actor->id, 'handled_at' => now(), 'handler_note' => trim($reason), 'updated_at' => now()]);
@@ -350,12 +350,14 @@ class NovaStaffManagementService
             $oldStatus = $profile->status;
             $profile->forceFill(['status' => $status])->save();
             if ($status === 'ended') $this->endActiveAssignments($profile->user_id);
+            // A suspended/ended person is signed out everywhere at once instead of waiting for the next request check.
+            $sessionsEnded = DB::table('sessions')->where('user_id', $profile->user_id)->delete();
 
             NovaAuditLog::query()->create([
                 'actor_user_id' => $actor->id, 'event' => 'staff.handover_and_status_changed',
                 'subject_type' => NovaStaffProfile::class, 'subject_id' => $profile->id, 'reason' => trim($reason),
                 'old_values' => ['status' => $oldStatus],
-                'new_values' => ['status' => $status, 'recipient_user_id' => $recipient->user_id, 'transferred' => $counts],
+                'new_values' => ['status' => $status, 'recipient_user_id' => $recipient->user_id, 'transferred' => $counts, 'sessions_ended' => $sessionsEnded],
                 'created_at' => now(),
             ]);
 

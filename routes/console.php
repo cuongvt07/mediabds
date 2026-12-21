@@ -15,3 +15,4 @@ Schedule::command('vault:accrue-interest')->dailyAt('00:00')->onOneServer();
 
 // NOVA: create an idempotent in-app notification once a task reminder is due.
 Schedule::command('nova:dispatch-reminders')->everyMinute();
+Schedule::command('nova:expire-access-grants')->everyFiveMinutes();

@@ -15,6 +15,10 @@ use Livewire\Component;
 
 class Login extends Component
 {
+    /** Wrong passwords on one account before it is locked for a while, whatever address they come from. */
+    private const LOCK_AFTER = 10;
+    private const LOCK_MINUTES = 15;
+
     public string $staffCode = '';
 
     public string $password = '';
@@ -58,10 +62,28 @@ class Login extends Component
             ->first();
 
         $user = $profile && $profile->status === 'active' ? $profile->user : null;
+
+        // Persistent lockout per account (the IP throttle above resets when the attacker changes address).
+        if ($user && $profile->locked_until?->isFuture()) {
+            if (Cache::add('nova-account-lock-logged:' . $profile->id, 1, 300)) $this->auditFailure('auth.login.account_locked', $user->id);
+            $this->addError('credentials', 'Tài khoản tạm khóa do nhập sai nhiều lần. Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên.');
+            $this->reset('password');
+            return;
+        }
+
         $validPassword = $user && Hash::check($this->password, $user->password);
         $isPlaceholderPassword = $user && Hash::check('password', $user->password);
 
         if (! $user || ! $validPassword || $isPlaceholderPassword) {
+            if ($user) {
+                $failures = (int) $profile->failed_login_count + 1;
+                $locks = $failures >= self::LOCK_AFTER;
+                $profile->forceFill(['failed_login_count' => $locks ? 0 : $failures, 'locked_until' => $locks ? now()->addMinutes(self::LOCK_MINUTES) : null])->save();
+                if ($locks) NovaAuditLog::query()->create([
+                    'actor_user_id' => $user->id, 'event' => 'auth.login.account_locked', 'subject_type' => NovaStaffProfile::class, 'subject_id' => $profile->id,
+                    'new_values' => ['staff_code' => $profile->staff_code, 'minutes' => self::LOCK_MINUTES], 'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now(),
+                ]);
+            }
             $this->auditFailure('auth.login.failed', $user?->id);
             $this->addError('credentials', 'Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa được kích hoạt đầy đủ.');
             $this->reset('password');
@@ -69,6 +91,7 @@ class Login extends Component
         }
 
         RateLimiter::clear($key);
+        if ($profile->failed_login_count || $profile->locked_until) $profile->forceFill(['failed_login_count' => 0, 'locked_until' => null])->save();
         Auth::login($user, false);
         request()->session()->regenerate();
         request()->session()->put([

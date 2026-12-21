@@ -250,6 +250,10 @@ class SecurityCenter extends Component
             ['access.contact_denied', $day, 3, 'high', 'Nhiều lần bị chặn khi xem thông tin chủ nhà', 'lần trong 24 giờ'],
             ['access.contact_viewed', $day, 8, 'medium', 'Xem thông tin chủ nhà nhiều bất thường', 'lượt trong 24 giờ'],
             ['listing.inventory_viewed', $hour, 40, 'medium', 'Xem chi tiết sản phẩm hàng loạt', 'lượt trong 1 giờ'],
+            ['access.document_denied', $day, 3, 'high', 'Nhiều lần bị chặn khi mở giấy tờ gốc', 'lần trong 24 giờ'],
+            ['access.document_viewed', $day, 10, 'medium', 'Mở giấy tờ gốc nhiều bất thường', 'lượt trong 24 giờ'],
+            ['access.rate_limited', $day, 1, 'high', 'Thao tác xem dữ liệu nhạy cảm quá nhanh (bị chặn)', 'lần trong 24 giờ'],
+            ['auth.login.account_locked', $day, 1, 'high', 'Tài khoản bị tạm khóa do nhập sai mật khẩu', 'lần trong 24 giờ'],
         ];
         foreach ($rules as [$event, $since, $min, $severity, $title, $unit]) {
             foreach ($grouped($event, $since, $min) as $row) {
