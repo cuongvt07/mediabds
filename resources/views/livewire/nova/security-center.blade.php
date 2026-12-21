@@ -66,7 +66,7 @@
                     @endforeach
                 </div>
             @endif
-            <p class="border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">Ngưỡng hiện tại: ≥ 5 lần đăng nhập sai/bị khóa trong 1 giờ · ≥ 3 lần bị chặn xem thông tin chủ nhà trong 24 giờ · ≥ 8 lượt xem thông tin chủ nhà trong 24 giờ · ≥ 40 lượt xem chi tiết sản phẩm trong 1 giờ · ≥ 5 địa chỉ IP đăng nhập trong 24 giờ. Cảnh báo chỉ để theo dõi, không tự khóa tài khoản.</p>
+            <p class="border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-500">Ngưỡng hiện tại: ≥ 5 lần đăng nhập sai/bị khóa với một mã nhân viên, hoặc ≥ 10 lần từ một địa chỉ IP, trong 1 giờ · ≥ 3 lần bị chặn xem thông tin chủ nhà trong 24 giờ · ≥ 8 lượt xem thông tin chủ nhà trong 24 giờ · ≥ 40 lượt xem chi tiết sản phẩm trong 1 giờ · ≥ 5 địa chỉ IP đăng nhập trong 24 giờ. Cảnh báo chỉ để theo dõi, không tự khóa tài khoản.</p>
         @elseif($rows->isEmpty())
             <div class="px-5 py-12 text-center"><p class="font-medium text-slate-700">{{ ['pending' => 'Không có yêu cầu nào đang chờ duyệt', 'active' => 'Chưa có quyền nào đang hiệu lực', 'history' => 'Chưa có lịch sử xử lý'][$tab] }}</p><p class="mt-1 text-sm text-slate-500">Yêu cầu mới xuất hiện khi nhân sự xin xem thông tin chủ nhà ở Kho bất động sản.</p></div>
         @else

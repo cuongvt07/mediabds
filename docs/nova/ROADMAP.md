@@ -447,3 +447,8 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Hồ sơ cá nhân → "Đổi mật khẩu" (every active NOVA role). Requires the current password; the new one needs ≥ 12 characters (same as staff creation), must be confirmed, differ from the current one, not contain the staff code and not be a trivially guessable value. Wrong current-password attempts are rate limited (5 per 10 minutes per person).
 - On success every other device is signed out (reuses the session service) and `auth.password_changed` is audited; no password value is ever written to the log. Passwords are still set initially, and reset, by Admin on the staff pages.
 - Not built: forgot-password by email/SMS (no verified contact channel yet) and Admin-forced password change on first login.
+
+## Hardening of the failed-login audit (2026-12-22)
+
+- Review finding: `auth.login.failed` stored whatever was typed in the staff-code box, which could be a password pasted into the wrong field. It now stores the code only when it matches a real staff profile; anything else is kept as `không rõ #<8-character keyed hash>` (still groups repeated attempts, cannot be read back).
+- New alert rule: ≥ 10 failed or locked sign-ins from one IP address in 1 hour (high), which also catches staff-code guessing.

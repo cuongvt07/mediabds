@@ -150,6 +150,12 @@ class SecurityCenter extends Component
             $alerts->push(['severity' => 'high', 'title' => 'Đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => $row->code, 'detail' => $row->total . ' lần thất bại hoặc bị khóa trong 1 giờ', 'last_at' => $row->last_at]);
         }
 
+        $byIp = NovaAuditLog::query()->whereIn('event', ['auth.login.failed', 'auth.login.locked'])->where('created_at', '>=', $hour)->whereNotNull('ip_address')
+            ->selectRaw('ip_address, count(*) as total, count(distinct json_unquote(json_extract(new_values, \'$.staff_code\'))) as codes, max(created_at) as last_at')->groupBy('ip_address')->havingRaw('count(*) >= 10')->get();
+        foreach ($byIp as $row) {
+            $alerts->push(['severity' => 'high', 'title' => 'Một địa chỉ IP thử đăng nhập sai nhiều lần', 'actor_id' => null, 'code' => 'IP ' . $row->ip_address, 'detail' => $row->total . ' lần thất bại hoặc bị khóa, ' . $row->codes . ' mã khác nhau, trong 1 giờ', 'last_at' => $row->last_at]);
+        }
+
         $names = User::query()->whereIn('id', $alerts->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
         return $alerts->map(fn ($a) => $a + ['actor_name' => $a['actor_id'] ? ($names[$a['actor_id']] ?? 'Nhân sự đã xóa') : null])
             ->sortBy([fn ($a, $b) => ($a['severity'] === 'high' ? 0 : 1) <=> ($b['severity'] === 'high' ? 0 : 1), fn ($a, $b) => strcmp((string) $b['last_at'], (string) $a['last_at'])])->values();

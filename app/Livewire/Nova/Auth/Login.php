@@ -82,13 +82,18 @@ class Login extends Component
         return redirect()->intended(route('nova.home'));
     }
 
-    /** Records who tried, never what was typed as a password. */
+    /**
+     * Records who tried. The typed code is stored only when it is a real staff code; anything else (including a password
+     * pasted into the wrong box) is reduced to a short keyed hash that still groups repeated attempts but cannot be read back.
+     */
     private function auditFailure(string $event, ?int $userId): void
     {
+        $typed = trim($this->staffCode);
+        $known = $typed !== '' && NovaStaffProfile::query()->where('staff_code', $typed)->exists();
         NovaAuditLog::query()->create([
             'actor_user_id' => $userId,
             'event' => $event,
-            'new_values' => ['staff_code' => Str::limit(preg_replace('/[^\P{C}]/u', '', trim($this->staffCode)), 64, '')],
+            'new_values' => ['staff_code' => $known ? $typed : 'không rõ #' . substr(hash_hmac('sha256', Str::lower($typed), (string) config('app.key')), 0, 8), 'known_code' => $known],
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
             'created_at' => now(),
