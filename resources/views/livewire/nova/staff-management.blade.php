@@ -132,6 +132,7 @@
                                 @if($profile->status === 'pending_approval')<button type="button" wire:click="changeStatus({{ $profile->user_id }}, 'training')" class="text-xs font-semibold text-amber-800">Duyệt &amp; chuyển đào tạo</button>@endif
                                 @if($profile->status === 'training' || $profile->status === 'suspended')<button type="button" wire:click="changeStatus({{ $profile->user_id }}, 'active')" class="text-xs font-semibold text-emerald-700">Kích hoạt</button>@endif
                                 @if(in_array($profile->status, ['active', 'training', 'suspended'], true) && $profile->nova_role !== 'admin' && $profile->user_id !== auth()->id())<button type="button" wire:click="openHandover({{ $profile->user_id }})" class="text-xs font-semibold text-amber-800">Bàn giao & khóa/kết thúc</button>@endif
+                                @if($profile->user_id !== auth()->id() && in_array($profile->status, ['active', 'training', 'suspended'], true))@if($profile->password_change_required_at)<span class="text-xs font-semibold text-slate-500">Đang chờ đổi mật khẩu</span>@else<button type="button" wire:click="openPasswordRequirement({{ $profile->user_id }})" class="text-xs font-semibold text-slate-700 underline">Buộc đổi mật khẩu</button>@endif@endif
                             </div>
                         </article>
                     @empty
@@ -150,6 +151,7 @@
                                     @if($profile->status === 'pending_approval')<button type="button" wire:click="changeStatus({{ $profile->user_id }}, 'training')" class="text-xs font-semibold text-amber-800">Duyệt &amp; chuyển đào tạo</button>@endif
                                     @if($profile->status === 'training' || $profile->status === 'suspended')<button type="button" wire:click="changeStatus({{ $profile->user_id }}, 'active')" class="text-xs font-semibold text-emerald-700">Kích hoạt</button>@endif
                                     @if(in_array($profile->status, ['active', 'training', 'suspended'], true) && $profile->nova_role !== 'admin' && $profile->user_id !== auth()->id())<button type="button" wire:click="openHandover({{ $profile->user_id }})" class="text-xs font-semibold text-amber-800">Bàn giao & khóa/kết thúc</button>@endif
+                                @if($profile->user_id !== auth()->id() && in_array($profile->status, ['active', 'training', 'suspended'], true))@if($profile->password_change_required_at)<span class="text-xs font-semibold text-slate-500">Đang chờ đổi mật khẩu</span>@else<button type="button" wire:click="openPasswordRequirement({{ $profile->user_id }})" class="text-xs font-semibold text-slate-700 underline">Buộc đổi mật khẩu</button>@endif@endif
                                 </div></td></tr>
                             @empty
                                 <tr><td colspan="6" class="px-4 py-12 text-center text-slate-500">Không tìm thấy nhân sự phù hợp.</td></tr>
@@ -190,6 +192,21 @@
                     @if($actionError)<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ $actionError }}</p>@endif
                 </div>
                 <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" wire:click="$set('showHandoverModal', false)" class="min-h-11 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700">Hủy</button><button type="button" wire:click="saveHandover" wire:loading.attr="disabled" class="min-h-11 rounded-xl bg-[#0f3d2e] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">Bàn giao và xác nhận</button></div>
+            </section>
+        </div>
+    @endif
+
+    @if($showPasswordModal)
+        @php($passwordProfile = $profiles->firstWhere('user_id', $passwordStaffUserId))
+        <div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="password-title">
+            <section class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-7">
+                <header class="flex items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-wider text-[#C9A227]">Bảo mật tài khoản</p><h2 id="password-title" class="mt-1 text-xl font-semibold text-[#0f3d2e]">Buộc đổi mật khẩu</h2></div><button type="button" wire:click="$set('showPasswordModal', false)" aria-label="Đóng" class="rounded-lg px-3 py-1 text-xl text-slate-500 hover:bg-slate-100">×</button></header>
+                <p class="mt-3 text-sm text-slate-600">{{ $passwordProfile?->user?->name }} · {{ $passwordProfile?->staff_code }}. Ở lần tải trang tiếp theo, người này chỉ vào được Hồ sơ cá nhân cho đến khi đặt mật khẩu mới. Họ không bị đăng xuất và mật khẩu hiện tại không bị thay đổi.</p>
+                <div class="mt-5 space-y-4">
+                    <div><label for="nova-password-reason" class="mb-1.5 block text-sm font-medium text-slate-700">Lý do (lưu vào nhật ký kiểm toán)</label><textarea id="nova-password-reason" wire:model="passwordReason" rows="3" maxlength="1000" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm" placeholder="Ví dụ: nghi lộ mật khẩu, mật khẩu do admin đặt lâu ngày"></textarea></div>
+                    @if($actionError)<p role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ $actionError }}</p>@endif
+                </div>
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" wire:click="$set('showPasswordModal', false)" class="min-h-11 rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700">Hủy</button><button type="button" wire:click="savePasswordRequirement" wire:loading.attr="disabled" class="min-h-11 rounded-xl bg-[#0f3d2e] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">Xác nhận buộc đổi</button></div>
             </section>
         </div>
     @endif

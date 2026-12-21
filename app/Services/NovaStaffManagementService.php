@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class NovaStaffManagementService
@@ -169,6 +170,39 @@ class NovaStaffManagementService
             }
 
             $this->audit($actor, 'staff.status_changed', $profile, ['status' => $oldStatus], ['status' => $status]);
+
+            return $profile;
+        });
+    }
+
+    /** Admin makes someone replace their password at the next page load. Does not sign them out or touch the password. */
+    public function requirePasswordChange(User $actor, int $staffUserId, string $reason): NovaStaffProfile
+    {
+        $this->assertAdmin($actor);
+        validator(['reason' => $reason], ['reason' => ['required', 'string', 'min:5', 'max:1000']], [
+            'reason.required' => 'Hãy ghi lý do buộc đổi mật khẩu.', 'reason.min' => 'Lý do cần ít nhất 5 ký tự.',
+        ])->validate();
+
+        return DB::transaction(function () use ($actor, $staffUserId, $reason): NovaStaffProfile {
+            $profile = NovaStaffProfile::query()->where('user_id', $staffUserId)->lockForUpdate()->firstOrFail();
+            if ((int) $profile->user_id === (int) $actor->id) {
+                throw ValidationException::withMessages(['reason' => 'Bạn tự đổi mật khẩu ở Hồ sơ cá nhân.']);
+            }
+            if (! in_array($profile->status, ['active', 'training', 'suspended'], true)) {
+                throw ValidationException::withMessages(['reason' => 'Chỉ áp dụng cho nhân sự đang hoạt động, đào tạo hoặc tạm khóa.']);
+            }
+            if ($profile->password_change_required_at) {
+                throw ValidationException::withMessages(['reason' => 'Nhân sự này đang được yêu cầu đổi mật khẩu.']);
+            }
+
+            $profile->forceFill(['password_change_required_at' => now()])->save();
+            NovaNotification::query()->create([
+                'recipient_user_id' => $profile->user_id, 'task_id' => null, 'type' => 'security',
+                'title' => 'Bạn cần đổi mật khẩu NOVA',
+                'body' => 'Quản trị viên yêu cầu bạn đặt mật khẩu mới. Vào Hồ sơ cá nhân → Đổi mật khẩu để tiếp tục dùng NOVA.',
+                'dedupe_key' => 'password-change-required:' . Str::uuid(),
+            ]);
+            $this->audit($actor, 'staff.password_change_required', $profile, null, ['user_id' => $profile->user_id, 'staff_code' => $profile->staff_code], trim($reason));
 
             return $profile;
         });

@@ -466,3 +466,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - While the flag is set, `EnsureNovaStaffAccess` sends every NOVA page except Hồ sơ cá nhân to the profile page, which opens on the "Đổi mật khẩu" tab with an explanatory banner. Logout still works. The middleware is also registered as Livewire persistent middleware, so a page that was already open cannot keep acting after the flag is set (this also applies to suspended/ended profiles).
 - Changing the password (existing rules: current password, ≥ 12 characters, different, no staff code) clears the flag, signs out other devices and audits `auth.password_changed` with `was_required`.
 - Not built: an Admin button to force a change for someone (today it only happens through creation and the CLI reset), password expiry/rotation.
+
+## Admin: force a password change (2026-12-23)
+
+- Quản trị nhân sự → Danh sách: Admin can press "Buộc đổi mật khẩu" on any active / training / suspended person except themselves, with a required reason (5–1000 characters). It sets the same `password_change_required_at` flag as account creation and the CLI reset, so the person is limited to Hồ sơ cá nhân until they choose a new password.
+- The person is not signed out and their password is untouched; they get a "security" notification. The action is audited as `staff.password_change_required` with the reason. A person who already has the flag shows "Đang chờ đổi mật khẩu" instead of the button; the server re-checks self-targeting, status and an existing flag, so a forged call is rejected (403).
+- Not built: forcing everyone at once, expiry/rotation schedules.

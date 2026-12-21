@@ -38,6 +38,12 @@ class StaffManagement extends Component
 
     public string $handoverReason = '';
 
+    public bool $showPasswordModal = false;
+
+    public ?int $passwordStaffUserId = null;
+
+    public string $passwordReason = '';
+
     public string $actionError = '';
 
     public function render()
@@ -168,6 +174,34 @@ class StaffManagement extends Component
         } catch (ValidationException $exception) {
             $this->actionError = $exception->validator->errors()->first();
         }
+    }
+
+    public function openPasswordRequirement(int $staffUserId): void
+    {
+        abort_unless(auth()->user()?->hasNovaRole(['admin']) && auth()->user()->hasVerifiedNovaSession(), 403);
+        $profile = NovaStaffProfile::query()->where('user_id', $staffUserId)->firstOrFail();
+        abort_unless($profile->user_id !== auth()->id() && in_array($profile->status, ['active', 'training', 'suspended'], true) && ! $profile->password_change_required_at, 403);
+        $this->passwordStaffUserId = $staffUserId;
+        $this->passwordReason = '';
+        $this->actionError = '';
+        $this->resetValidation();
+        $this->showPasswordModal = true;
+    }
+
+    public function savePasswordRequirement(NovaStaffManagementService $service): void
+    {
+        abort_unless(auth()->user()?->hasNovaRole(['admin']) && auth()->user()->hasVerifiedNovaSession(), 403);
+        abort_unless($this->passwordStaffUserId, 404);
+        try {
+            $service->requirePasswordChange(auth()->user(), $this->passwordStaffUserId, $this->passwordReason);
+        } catch (ValidationException $exception) {
+            $this->actionError = $exception->validator->errors()->first();
+            return;
+        }
+
+        $this->showPasswordModal = false;
+        $this->reset(['passwordStaffUserId', 'passwordReason']);
+        session()->flash('nova_success', 'Đã yêu cầu đổi mật khẩu. Nhân sự sẽ phải đặt mật khẩu mới ở lần tải trang tiếp theo và nhận thông báo.');
     }
 
     public function openHandover(int $staffUserId): void

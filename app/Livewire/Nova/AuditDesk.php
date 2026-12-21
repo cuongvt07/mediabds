@@ -82,7 +82,7 @@ class AuditDesk extends Component
             'auth.login.succeeded' => 'Đăng nhập NOVA thành công', 'auth.login.failed' => 'Đăng nhập NOVA thất bại', 'auth.login.locked' => 'Tạm khóa đăng nhập do thử sai nhiều lần', 'auth.password_changed' => 'Đổi mật khẩu', 'session.revoked_own' => 'Tự đăng xuất một thiết bị', 'session.revoked_others' => 'Đăng xuất các thiết bị khác', 'session.revoked_by_admin' => 'Admin thu hồi phiên đăng nhập', 'security.alert_acknowledged' => 'Admin đánh dấu đã xử lý cảnh báo bảo mật',
             'staff.bootstrap_admin' => 'Khởi tạo tài khoản Admin',
             'staff.created' => 'Tạo hồ sơ nhân sự',
-            'staff.password_reset.cli' => 'Đặt lại mật khẩu nhân sự',
+            'staff.password_reset.cli' => 'Đặt lại mật khẩu nhân sự', 'staff.password_change_required' => 'Admin buộc nhân sự đổi mật khẩu',
             'staff.status_changed' => 'Thay đổi trạng thái nhân sự',
             'staff.manager_transferred' => 'Chuyển quản lý nhân sự',
             'staff.handover_customer' => 'Bàn giao khách hàng',
