@@ -506,3 +506,8 @@ Requested for the preview server only ("cứ đặt fake đi, đang demo thôi")
 - **DENY rules (override any grant, Admin exempt):** D1 products priced ≥ 30 tỷ — only Admin sees contact/original papers and others cannot even request access; D2 22:00–06:00 — no contact/original-paper viewing for non-admins. Denials are audited with rule id and `policy` version (`demo-1.0`, also stamped on `access.contact_viewed`); Trung tâm bảo mật → "Chính sách (Demo)" lists the rules read-only.
 - **Original documents:** PDFs attached at intake can be opened from Kho bất động sản → Pháp lý by Admin, the source/owner or someone with an approved grant (same gate as owner contact, plus DENY). Served inline through `/nova/documents/{listing}/{index}` (storage path never exposed, no-store, nosniff); each open or refusal is audited (`access.document_viewed` / `access.document_denied`). Images and videos are not treated as originals.
 - Still unresolved for production: the real commission split (shares total 99%), role mapping, the real DENY policy, policy versioning workflow, who may see which document.
+
+## Kiểm thử tự động (NOVA)
+
+- Bộ test nằm ở `tests/Feature/Nova` (quy tắc demo, quên/đặt lại mật khẩu, buộc đổi mật khẩu), dùng chung `tests/Concerns/BuildsNovaData.php`.
+- PHP của máy dev chưa có `pdo_sqlite` nên dùng MySQL riêng: `CREATE DATABASE nova_test;` rồi chạy `php vendor/bin/phpunit -c phpunit.mysql.xml tests/Feature/Nova`. Test dùng `RefreshDatabase` trên `nova_test`, không đụng DB `laravel` hay `nova_demo`.
