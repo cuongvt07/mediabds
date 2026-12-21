@@ -17,6 +17,9 @@ class CustomerDesk extends Component
 {
     use WithPagination;
     public string $activeTab = 'needs';
+    /** needs list filter: all | open (still to work on) | done (matched, closed or paused) */
+    public string $needFilter = 'all';
+    public string $needSearch = '';
     public string $profileSection = 'overview';
     public bool $showForm = false;
     public bool $showAppointmentForm = false;
@@ -45,15 +48,27 @@ class CustomerDesk extends Component
     public function render()
     {
         $this->authorizeDesk();
-        $needs = $this->scopedNeeds()->with('customer.assignedUser')->latest()->paginate(12);
+        $doneStatuses = ['matched', 'transacted', 'paused'];
+        $needCounts = ['all' => $this->scopedNeeds()->count(), 'done' => $this->scopedNeeds()->whereIn('lifecycle_status', $doneStatuses)->count()];
+        $needCounts['open'] = $needCounts['all'] - $needCounts['done'];
+        $needsQuery = $this->scopedNeeds()->with('customer.assignedUser');
+        if ($this->needFilter === 'open') $needsQuery->whereNotIn('lifecycle_status', $doneStatuses);
+        if ($this->needFilter === 'done') $needsQuery->whereIn('lifecycle_status', $doneStatuses);
+        $search = trim($this->needSearch);
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '\\%_') . '%';
+            $needsQuery->whereHas('customer', fn ($c) => $c->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('phone', 'like', $like)));
+        }
+        $needs = $needsQuery->latest()->paginate(12);
         $matches = collect();
         if ($this->selectedNeedId) {
             $need = $this->findVisibleNeed($this->selectedNeedId);
             $matches = $need->matches()->with('listing')->orderByDesc('score')->get();
         }
         $appointments = $this->selectedNeedId ? $this->findVisibleNeed($this->selectedNeedId)->appointments()->with('creator')->get() : collect();
-        $profileNeed = $this->profileNeedId ? $this->findVisibleNeed($this->profileNeedId) : null;
-        $profileMatches = $profileNeed ? $profileNeed->matches()->with('listing')->whereIn('status', ['suggested', 'confirmed', 'introduced'])->whereHas('listing', fn ($query) => $query->novaInventory()->where('is_sold', false))->orderByDesc('score')->limit(5)->get() : collect();
+        $profileNeed = $this->profileNeedId ? $this->findVisibleNeed($this->profileNeedId)->load('customer.assignedUser') : null;
+        $introducedMatches = $profileNeed ? $profileNeed->matches()->with('listing:id,code,title,property_type')->where('status', 'introduced')->latest('updated_at')->limit(10)->get() : collect();
+        $profileMatches = $profileNeed ? $profileNeed->matches()->with('listing.novaValuations')->whereIn('status', ['suggested', 'confirmed', 'introduced'])->whereHas('listing', fn ($query) => $query->novaInventory()->where('is_sold', false))->orderByDesc('score')->limit(5)->get() : collect();
         $profileAppointments = $profileNeed ? $profileNeed->appointments()->with('creator')->limit(5)->get() : collect();
         $profileActivities = $profileNeed ? $profileNeed->customer->works()->with('user')->latest('work_date')->limit(5)->get() : collect();
         $activities = collect();
@@ -62,8 +77,17 @@ class CustomerDesk extends Component
             abort_unless(app(NovaCrmService::class)->customerVisible(auth()->user(), $customer), 403);
             $activities = $customer->works()->with('user')->limit(20)->get();
         }
-        return view('livewire.nova.customer-desk', compact('needs', 'matches', 'activities', 'appointments', 'profileNeed', 'profileMatches', 'profileAppointments', 'profileActivities'))->layout('components.layouts.nova', ['title' => 'Khách hàng & ghép nhu cầu']);
+        return view('livewire.nova.customer-desk', compact('needs', 'needCounts', 'introducedMatches', 'matches', 'activities', 'appointments', 'profileNeed', 'profileMatches', 'profileAppointments', 'profileActivities'))->layout('components.layouts.nova', ['title' => 'Khách hàng & ghép nhu cầu']);
     }
+
+    public function setNeedFilter(string $filter): void
+    {
+        abort_unless(in_array($filter, ['all', 'open', 'done'], true), 422);
+        $this->needFilter = $filter;
+        $this->resetPage();
+    }
+
+    public function updatedNeedSearch(): void { $this->resetPage(); }
 
     public function selectTab(string $tab): void
     {

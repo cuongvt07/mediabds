@@ -40,6 +40,22 @@ class TaskDesk extends Component
             $this->focusTaskId = (int) $requestedTask;
             abort_unless($this->scopedTasks()->whereKey($this->focusTaskId)->exists(), 404);
         }
+        // Arrive from a customer profile ("Nhắc chăm sóc"): open the form with that customer and need already chosen.
+        $customer = request()->query('customer');
+        if (is_scalar($customer) && ctype_digit((string) $customer) && $this->visibleCustomers()->whereKey((int) $customer)->exists()) {
+            $this->customerId = (int) $customer;
+            $need = request()->query('need');
+            if (is_scalar($need) && ctype_digit((string) $need) && NovaCustomerNeed::query()->whereKey((int) $need)->where('customer_id', $this->customerId)->exists()) $this->needId = (int) $need;
+            $this->title = 'Chăm sóc khách ' . \App\Models\Customer::query()->whereKey($this->customerId)->value('name');
+            $this->showForm = true;
+        }
+    }
+
+    public function setFilter(string $filter): void
+    {
+        abort_unless(in_array($filter, ['active', 'completed', 'all'], true), 422);
+        $this->filter = $filter;
+        $this->resetPage();
     }
 
     public function clearFocus(): void { $this->focusTaskId = null; }
@@ -55,7 +71,9 @@ class TaskDesk extends Component
         $customers = $this->visibleCustomers()->orderBy('name')->get(['id', 'name', 'phone']);
         $needs = $this->customerId ? NovaCustomerNeed::query()->where('customer_id', $this->customerId)->where('is_active', true)->orderByDesc('id')->get(['id', 'property_type', 'transaction_type']) : collect();
         $assignees = $this->assignableUsers();
-        return view('livewire.nova.task-desk', compact('tasks', 'customers', 'needs', 'assignees'))
+        $taskCounts = ['all' => $this->scopedTasks()->count(), 'completed' => $this->scopedTasks()->where('status', 'completed')->count()];
+        $taskCounts['active'] = $this->scopedTasks()->whereIn('status', ['open', 'in_progress'])->count();
+        return view('livewire.nova.task-desk', compact('tasks', 'customers', 'needs', 'assignees', 'taskCounts'))
             ->layout('components.layouts.nova', ['title' => 'Công việc & lịch nhắc']);
     }
 

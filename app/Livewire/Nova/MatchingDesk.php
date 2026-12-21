@@ -18,6 +18,7 @@ class MatchingDesk extends Component
 
     public string $search = '';
     public string $status = 'active';
+    public string $typeFilter = '';
     public ?int $selectedNeedId = null;
     public string $successMessage = '';
 
@@ -111,9 +112,11 @@ class MatchingDesk extends Component
                 $query->whereHas('customer', fn (Builder $customer) => $customer
                     ->where('name', 'like', $term)->orWhere('code', 'like', $term));
             })
+            ->when($this->typeFilter !== '', fn (Builder $query) => $query->where('property_type', $this->typeFilter))
             ->when($this->status === 'needs_match', fn (Builder $query) => $query->whereDoesntHave('matches', fn (Builder $matches) => $matches->where('status', 'suggested')))
             ->latest()->paginate(10);
 
+        $propertyTypes = $this->visibleNeeds()->whereNotNull('property_type')->where('property_type', '!=', '')->distinct()->orderBy('property_type')->pluck('property_type');
         $matches = collect();
         $selectedNeed = null;
         if ($this->selectedNeedId) {
@@ -125,7 +128,7 @@ class MatchingDesk extends Component
                 ->orderByDesc('score')->get();
         }
 
-        return view('livewire.nova.matching-desk', compact('needs', 'matches', 'selectedNeed'))
+        return view('livewire.nova.matching-desk', compact('needs', 'matches', 'selectedNeed', 'propertyTypes'))
             ->layout('components.layouts.nova', ['title' => 'Ghép khách với kho NOVA']);
     }
 }
