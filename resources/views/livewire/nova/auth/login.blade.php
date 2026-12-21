@@ -1,4 +1,4 @@
-<div class="rounded-3xl border border-emerald-950/10 bg-white p-6 shadow-xl shadow-emerald-950/5 sm:p-10">
+<div class="relative overflow-hidden rounded-3xl border border-white/70 bg-white/95 p-6 shadow-2xl shadow-emerald-950/10 ring-1 ring-emerald-950/5 backdrop-blur sm:p-10"><span class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0f3d2e] via-[#C9A227] to-[#E3C565]" aria-hidden="true"></span>
     <div class="mb-6 text-center lg:mb-8 lg:text-left">
         <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#C9A227]">Khu vực nhân sự</p>
         <h2 class="mt-2 text-3xl font-semibold text-[#0f3d2e]">Đăng nhập NOVA</h2>

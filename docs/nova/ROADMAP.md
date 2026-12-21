@@ -472,3 +472,14 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Quản trị nhân sự → Danh sách: Admin can press "Buộc đổi mật khẩu" on any active / training / suspended person except themselves, with a required reason (5–1000 characters). It sets the same `password_change_required_at` flag as account creation and the CLI reset, so the person is limited to Hồ sơ cá nhân until they choose a new password.
 - The person is not signed out and their password is untouched; they get a "security" notification. The action is audited as `staff.password_change_required` with the reason. A person who already has the flag shows "Đang chờ đổi mật khẩu" instead of the button; the server re-checks self-targeting, status and an existing flag, so a forged call is rejected (403).
 - Not built: forcing everyone at once, expiry/rotation schedules.
+
+## Draft for the source intake form (2026-12-23)
+
+- "Lưu nháp" in the "Nguồn mới" / apartment wizard stores the typed text (all steps) as one private draft per person (`nova_intake_drafts`, payload encrypted, because it holds the owner's name/phone and the exact address). Nobody else, Admin included, can see or open it.
+- Back on Nguồn hàng a banner offers "Tiếp tục nháp" (returns to the step where it was saved; moving forward still validates) or "Xóa nháp". A successful new submission deletes the draft; drafts older than 30 days are deleted when next looked at; an unreadable draft (e.g. rotated app key) is dropped instead of failing the page.
+- Never saved in a draft: uploaded photos/documents (chosen again at submission), the accuracy confirmation, and the source/owner identity fields. Draft is for new sources only, not for "Bổ sung hồ sơ".
+- Not built: autosave while typing, several drafts per person.
+
+## Login page visual refresh (2026-12-23)
+
+- Desktop: left panel with a deep-emerald gradient, gold glow, night-city skyline and three trust points that only state real behaviour (role-based scope, audited sensitive access, lockout after repeated failures); right side with a light background, faded skyline and a card with a gold accent line. Brand mark uses the existing SVG logo because no logo image exists in the repo. Mobile keeps its layout with an added glow and refined card.
