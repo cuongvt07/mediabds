@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Nova;
 
+use App\Models\NovaIntakeDraft;
 use App\Models\NovaListingWorkflow;
 use App\Models\NovaStaffProfile;
 use App\Models\NovaStaffRelationship;
@@ -33,6 +34,7 @@ class ListingIntake extends Component
     public string $successMessage = '';
     public int $step = 1;
     public int $maxStep = 1;
+    public string $draftMessage = '';
 
     public array $form = [
         'title' => '', 'transaction_type' => 'Cần bán', 'property_type' => 'Nhà phố',
@@ -65,6 +67,76 @@ class ListingIntake extends Component
         $this->form['owner_user_id'] = auth()->id();
     }
 
+    /** The signed-in person's own draft, or null. Drafts older than the retention period are deleted on sight. */
+    private function currentDraft(): ?NovaIntakeDraft
+    {
+        $draft = NovaIntakeDraft::query()->where('user_id', auth()->id())->first();
+        if ($draft && $draft->updated_at->lt(now()->subDays(NovaIntakeDraft::TTL_DAYS))) {
+            $draft->delete();
+            return null;
+        }
+        if ($draft) {
+            try {
+                $draft->payload; // decrypt now: a draft that cannot be read (rotated key, damaged row) is dropped, never a 500
+            } catch (\Illuminate\Contracts\Encryption\DecryptException) {
+                $draft->delete();
+                return null;
+            }
+        }
+        return $draft;
+    }
+
+    /** Only known text fields are kept; identity, the accuracy confirmation and uploaded files are never part of a draft. */
+    private function draftableForm(array $source): array
+    {
+        $blocked = ['source_user_id', 'owner_user_id', 'accuracy_confirmed', 'supplement_note'];
+        $clean = [];
+        foreach ($this->form as $key => $default) {
+            if (in_array($key, $blocked, true) || ! array_key_exists($key, $source)) continue;
+            $value = $source[$key];
+            if (is_string($value) || is_int($value) || is_float($value)) $clean[$key] = mb_substr((string) $value, 0, 10000);
+        }
+        return $clean;
+    }
+
+    public function saveDraft(): void
+    {
+        $this->authorizeIntake();
+        abort_if($this->editingWorkflowId, 409);
+        $this->draftMessage = '';
+        $data = $this->draftableForm($this->form);
+        $filled = collect($data)->except(['transaction_type', 'property_type', 'price_unit', 'unit_type'])->filter(fn ($v) => trim((string) $v) !== '');
+        if ($filled->isEmpty()) {
+            $this->draftMessage = 'Chưa có thông tin nào để lưu nháp.';
+            return;
+        }
+        NovaIntakeDraft::query()->updateOrCreate(['user_id' => auth()->id()], ['payload' => $data, 'step' => max(1, min(4, $this->step))]);
+        $this->draftMessage = 'Đã lưu nháp lúc ' . now()->format('H:i') . '. Ảnh và tài liệu đính kèm chưa được lưu trong nháp, hãy chọn lại khi gửi.';
+    }
+
+    public function resumeDraft(): void
+    {
+        $this->authorizeIntake();
+        $draft = $this->currentDraft();
+        abort_unless($draft, 404);
+        $this->resetValidation();
+        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId']);
+        $this->resetForm();
+        $this->form = array_merge($this->form, $this->draftableForm((array) $draft->payload));
+        $this->step = max(1, min(4, (int) $draft->step));
+        $this->maxStep = $this->step; // validation still runs when moving forward
+        $this->draftMessage = '';
+        $this->showForm = true;
+    }
+
+    public function discardDraft(): void
+    {
+        $this->authorizeIntake();
+        NovaIntakeDraft::query()->where('user_id', auth()->id())->delete();
+        $this->draftMessage = '';
+        $this->successMessage = 'Đã xóa bản nháp.';
+    }
+
     public function render()
     {
         $this->authorizeIntake();
@@ -83,6 +155,7 @@ class ListingIntake extends Component
         $allowedUsers = User::query()->whereIn('id', $this->allowedUserIds())->orderBy('name')->get(['id', 'name']);
 
         return view('livewire.nova.listing-intake', [
+            'draft' => $this->currentDraft(),
             'workflows' => $workflows,
             'editableWorkflowIds' => $editableWorkflowIds,
             'allowedUsers' => $allowedUsers,
@@ -102,7 +175,7 @@ class ListingIntake extends Component
     {
         $this->authorizeIntake();
         $this->resetValidation();
-        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId']);
+        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId', 'draftMessage']);
         $this->step = 1;
         $this->maxStep = 1;
         $this->showForm = true;
@@ -429,6 +502,7 @@ class ListingIntake extends Component
             $workflow = $this->editingWorkflowId
                 ? $service->updateIntake(auth()->user(), $this->editingWorkflowId, $data, $mediaPaths)
                 : $service->createIntake(auth()->user(), $data, $mediaPaths);
+            if (! $this->editingWorkflowId) NovaIntakeDraft::query()->where('user_id', auth()->id())->delete();
             $this->showForm = false;
             $this->successMessage = ($this->editingWorkflowId ? 'Đã bổ sung hồ sơ ' : 'Đã gửi nguồn hàng ')
                 . ($workflow->listing?->code ?? '') . '. Hồ sơ đang ở trạng thái Mới gửi.';

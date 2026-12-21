@@ -5,6 +5,12 @@
     @if($actionError)
         <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $actionError }}</div>
     @endif
+    @if($draft && ! $showForm)
+        <div class="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+            <p><span class="font-semibold">Bạn có một bản nháp chưa gửi</span>@if(!empty($draft->payload['title'])) — “{{ \Illuminate\Support\Str::limit($draft->payload['title'], 60) }}”@endif, lưu {{ $draft->updated_at->diffForHumans() }}. Chỉ mình bạn thấy bản nháp này.</p>
+            <div class="flex shrink-0 gap-2"><button type="button" wire:click="resumeDraft" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Tiếp tục nháp</button><button type="button" wire:click="discardDraft" wire:confirm="Xóa bản nháp này? Không thể khôi phục." class="min-h-11 rounded-xl border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-900">Xóa nháp</button></div>
+        </div>
+    @endif
 
     <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -111,7 +117,7 @@
                 </ol>
                 <p class="px-5 pt-1 text-xs font-semibold text-[#0f3d2e] sm:hidden">Bước {{ $step }}/4 · {{ [1 => 'Thông tin cơ bản', 2 => 'Thông tin chi tiết', 3 => 'Hình ảnh & Pháp lý', 4 => 'Xác nhận & Gửi nguồn'][$step] }}</p>
                 <form wire:submit="{{ $step < 4 ? 'nextStep' : 'submit' }}" class="p-4 sm:p-7">
-                    @if($actionError)<div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $actionError }}</div>@endif
+                    @if($actionError)<div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $actionError }}</div>@endif@if($draftMessage)<div role="status" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ $draftMessage }}</div>@endif
                     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                         <div class="space-y-6">
                             @if($step === 1)<section wire:key="intake-step-1" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="step-1-title"><div><h3 id="step-1-title" class="font-semibold text-slate-900">Thông tin cơ bản</h3><p class="mt-1 text-xs text-slate-500">Mã sản phẩm được hệ thống tạo khi gửi; cập nhật hồ sơ sẽ giữ nguyên mã này.</p></div>
@@ -142,7 +148,7 @@
                         @error('form.ward_name')<small class="nova-error">{{ $message }}</small>@enderror @error('form.land_area')<small class="nova-error">{{ $message }}</small>@enderror
                     </section></section>@endif
                             <div class="sticky bottom-0 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 p-4 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-                            <div class="flex gap-3">@if($step > 1)<button type="button" wire:click="previousStep" class="min-h-11 flex-1 rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 sm:flex-none">← Quay lại</button>@endif<button type="button" wire:click="$set('showForm', false)" class="min-h-11 flex-1 rounded-xl px-5 py-3 text-sm font-semibold text-slate-500 hover:bg-slate-100 sm:flex-none">Để sau</button></div>
+                            <div class="flex gap-3">@if($step > 1)<button type="button" wire:click="previousStep" class="min-h-11 flex-1 rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 sm:flex-none">← Quay lại</button>@endif@unless($editingWorkflowId)<button type="button" wire:click="saveDraft" wire:loading.attr="disabled" wire:target="saveDraft" class="min-h-11 flex-1 rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:flex-none">Lưu nháp</button>@endunless<button type="button" wire:click="$set('showForm', false)" class="min-h-11 flex-1 rounded-xl px-5 py-3 text-sm font-semibold text-slate-500 hover:bg-slate-100 sm:flex-none">Để sau</button></div>
                             @if($step < 4)<button type="submit" wire:loading.attr="disabled" wire:target="nextStep,media" class="min-h-11 rounded-xl bg-gradient-to-r from-[#C9A227] to-[#E3C565] px-7 py-3 text-sm font-bold text-[#0f3d2e] shadow-sm disabled:opacity-50">Tiếp tục →</button>
                             @else<button type="submit" wire:loading.attr="disabled" wire:target="submit,media" class="min-h-11 rounded-xl bg-gradient-to-r from-[#C9A227] to-[#E3C565] px-7 py-3 text-sm font-bold text-[#0f3d2e] shadow-sm disabled:opacity-50">{{ $editingWorkflowId ? 'Gửi bổ sung' : 'Gửi nguồn hàng' }}</button>@endif
                         </div>
