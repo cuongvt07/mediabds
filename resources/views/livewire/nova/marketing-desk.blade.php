@@ -4,7 +4,7 @@
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div><p class="text-xs font-medium text-[#C9A227]">Kho BĐS · Nội dung truyền thông</p><h2 class="mt-1 text-lg font-semibold text-[#0f3d2e]">Giỏ sản phẩm và bài đăng nháp</h2><p class="mt-1 text-xs text-slate-500">Chọn sản phẩm đã duyệt. Nội dung được đăng thủ công trên Facebook, TikTok hoặc Zalo.</p></div>
-            <div class="flex shrink-0 flex-wrap gap-2"><span class="inline-flex min-h-11 items-center rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-[#0f3d2e]">{{ $basketListings->count() }} sản phẩm trong giỏ</span>@if($basketListings->isNotEmpty())<button wire:click="startDraft" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Soạn bài từ giỏ</button>@endif</div>
+            <div class="flex shrink-0 flex-wrap gap-2"><span class="inline-flex min-h-11 items-center rounded-xl bg-emerald-50 px-4 py-2 text-sm font-semibold text-[#0f3d2e]">{{ $basketListings->count() }} sản phẩm trong giỏ</span><button wire:click="startDraft" @disabled($basketListings->isEmpty()) class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Soạn bài từ giỏ</button></div>
         </div>
     </section>
 

@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ListingIntake extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads, WithPagination;
 
     public bool $showForm = false;
     public string $search = '';
@@ -30,6 +31,8 @@ class ListingIntake extends Component
     public ?int $duplicateOf = null;
     public ?int $activeWorkflowId = null;
     public ?int $editingWorkflowId = null;
+    /** '' = every status; otherwise one of the workflow statuses */
+    public string $statusFilter = '';
     /** True when a manager edits someone else's intake: owner name/phone stay hidden and are kept unless retyped. */
     public bool $contactLocked = false;
     public string $actionError = '';
@@ -139,6 +142,18 @@ class ListingIntake extends Component
         $this->successMessage = 'Đã xóa bản nháp.';
     }
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function setStatusFilter(string $status): void
+    {
+        abort_unless($status === '' || in_array($status, NovaListingWorkflow::STATUSES, true), 422);
+        $this->statusFilter = $status;
+        $this->resetPage();
+    }
+
     public function render()
     {
         $this->authorizeIntake();
@@ -152,6 +167,8 @@ class ListingIntake extends Component
         }
 
         $baseQuery = clone $query;
+        $statusCounts = (clone $baseQuery)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        if ($this->statusFilter !== '') $query->where('status', $this->statusFilter);
         $workflows = $query->with(['listing', 'sourceUser', 'enteredBy', 'owner', 'duplicateOf', 'valuations'])->latest('submitted_at')->paginate(12);
         $editableWorkflowIds = $workflows->getCollection()->filter(fn (NovaListingWorkflow $workflow) => $this->canEditWorkflow($workflow))->pluck('id')->all();
         $allowedUsers = User::query()->whereIn('id', $this->allowedUserIds())->orderBy('name')->get(['id', 'name']);
@@ -161,6 +178,7 @@ class ListingIntake extends Component
             'workflows' => $workflows,
             'editableWorkflowIds' => $editableWorkflowIds,
             'allowedUsers' => $allowedUsers,
+            'statusCounts' => $statusCounts,
             'totalInScope' => $baseQuery->count(),
             'initialReviewCount' => (clone $baseQuery)->whereIn('status', ['new_submitted', 'duplicate_check'])->count(),
             'verificationCount' => (clone $baseQuery)->whereIn('status', ['pending_verification', 'pending_approval'])->count(),

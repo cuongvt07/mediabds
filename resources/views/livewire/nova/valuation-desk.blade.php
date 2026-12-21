@@ -133,7 +133,7 @@
                         <div>
                             <p class="text-xs font-semibold text-[#C9A227]">{{ $listing->code }} · Xác minh {{ $workflow->verified_at?->format('d/m/Y H:i') }}</p>
                             <h3 class="mt-1 text-lg font-semibold text-[#0f3d2e]">{{ $listing->title }}</h3>
-                            <p class="mt-1 text-sm text-slate-600">{{ implode(', ', array_filter([$workflow->precise_address, $listing->ward_name, $listing->district_name, $listing->province_name])) }}</p>
+                            <p class="mt-1 text-sm text-slate-600">{{ implode(', ', array_filter([$workflow->precise_address, ...array_filter([$listing->ward_name, $listing->district_name, $listing->province_name], fn ($part) => $part && ! str_contains(mb_strtolower((string) $workflow->precise_address), mb_strtolower($part)))])) }}</p>
                         </div>
                         <div class="rounded-xl border border-emerald-900/10 bg-white px-4 py-3 sm:min-w-48 sm:text-right">
                             <p class="text-xs text-slate-500">Giá chào ban đầu</p>
@@ -300,7 +300,7 @@
                 <fieldset class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
                     <legend class="px-1 text-sm font-semibold text-indigo-950">Đính kèm tham chiếu đã kiểm chứng</legend>
                     @if($proposalComparables->isEmpty())
-                        <p class="text-xs leading-5 text-indigo-900/75">Kh?ng c? d? li?u ??t ti?u ch? so s?nh cho h? s? n?y. C? th? ghi ngu?n kh?c ? ? tr?n.</p>
+                        <p class="text-xs leading-5 text-indigo-900/75">Không có dữ liệu đạt tiêu chí so sánh cho hồ sơ này. Có thể ghi nguồn khác ở ô trên.</p>
                     @else
                         <p class="mb-2 text-xs text-indigo-900/75">Chỉ chọn dữ liệu cùng tỉnh, quận/huyện, loại hình và diện tích trong khoảng ±30%. Tối đa 5 tham chiếu; mỗi tham chiếu được lưu thành bằng chứng của đề xuất.</p>
                         <div class="space-y-2">
