@@ -42,6 +42,20 @@ class ListingIntake extends Component
         'toilets' => '', 'asking_price' => '', 'price_unit' => 'Tỷ', 'legal_status' => '',
         'legal_notes' => '', 'owner_name' => '', 'owner_phone' => '', 'description' => '',
         'video_link' => '', 'source_user_id' => null, 'owner_user_id' => null,
+        'project_name' => '', 'tower' => '', 'unit_code' => '', 'unit_type' => 'Căn thường',
+        'net_area' => '', 'gross_area' => '', 'floor_level' => '', 'balcony_direction' => '', 'view_type' => '',
+        'negotiable_price' => '', 'red_book' => '', 'sale_contract' => '', 'ownership_term' => '', 'mortgage_status' => '',
+        'accuracy_confirmed' => false,
+    ];
+
+    public const APARTMENT_OPTIONS = [
+        'unit_type' => ['Căn thường', 'Studio', 'Duplex', 'Penthouse', 'Officetel'],
+        'balcony_direction' => ['Đông', 'Tây', 'Nam', 'Bắc', 'Đông Nam', 'Đông Bắc', 'Tây Nam', 'Tây Bắc'],
+        'view_type' => ['View biển', 'View sông', 'View thành phố', 'View nội khu', 'View công viên', 'Khác'],
+        'red_book' => ['Đã có', 'Đang làm', 'Chưa có'],
+        'sale_contract' => ['Có', 'Chưa có'],
+        'ownership_term' => ['Lâu dài', '50 năm', 'Khác'],
+        'mortgage_status' => ['Không', 'Đang thế chấp'],
     ];
 
     public function mount(): void
@@ -97,7 +111,7 @@ class ListingIntake extends Component
     public function editRequestedInformation(int $workflowId): void
     {
         $this->authorizeIntake();
-        $workflow = $this->scopedWorkflows()->with('listing')->findOrFail($workflowId);
+        $workflow = $this->scopedWorkflows()->with('listing.novaApartment')->findOrFail($workflowId);
         abort_unless($workflow->status === 'needs_information', 409);
         abort_unless($this->canEditWorkflow($workflow), 403);
 
@@ -130,7 +144,8 @@ class ListingIntake extends Component
             'source_user_id' => $workflow->source_user_id,
             'owner_user_id' => $workflow->owner_user_id,
             'supplement_note' => '',
-        ];
+            'accuracy_confirmed' => false,
+        ] + $this->apartmentFormValues($listing->novaApartment);
         $this->editingWorkflowId = $workflow->id;
         $this->step = 1;
         $this->maxStep = 4; // existing data: every step can be reviewed freely
@@ -183,25 +198,34 @@ class ListingIntake extends Component
     public function screenDuplicates(): void
     {
         $this->authorizeIntake();
+        $apartment = ($this->form['property_type'] ?? '') === 'Căn hộ';
         $this->validate([
             'form.province_name' => ['required', 'string', 'max:100'],
             'form.district_name' => ['required', 'string', 'max:100'],
             'form.ward_name' => ['required', 'string', 'max:100'],
-            'form.land_area' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            $apartment ? 'form.net_area' : 'form.land_area' => ['required', 'numeric', 'min:1', 'max:1000000'],
         ]);
 
-        $area = (float) $this->form['land_area'];
+        $area = (float) $this->form[$apartment ? 'net_area' : 'land_area'];
+        // Same project and unit code is a strong duplicate signal regardless of the area written down.
+        $sameUnitIds = ($apartment && trim((string) $this->form['unit_code']) !== '' && trim((string) $this->form['project_name']) !== '')
+            ? \App\Models\NovaApartmentDetail::query()->where('project_name', trim($this->form['project_name']))->where('unit_code', trim($this->form['unit_code']))
+                ->when($this->editingWorkflowId, fn ($q) => $q->where('listing_id', '!=', NovaListingWorkflow::query()->whereKey($this->editingWorkflowId)->value('listing_id')))
+                ->pluck('listing_id')->all()
+            : [];
         $minimum = max(0, $area * 0.95);
         $maximum = $area * 1.05;
 
         $this->duplicateCandidates = RealEstateListing::query()
             ->with('novaWorkflow:id,listing_id,source_user_id,submitted_at')
             ->where('is_sold', false)
-            ->where('area', '>=', $minimum)
-            ->where('area', '<=', $maximum)
-            ->where(function ($query) {
-                $query->where('ward_name', $this->form['ward_name'])
-                    ->orWhere('district_name', $this->form['district_name']);
+            ->where(function ($outer) use ($minimum, $maximum, $sameUnitIds) {
+                $outer->where(function ($query) use ($minimum, $maximum) {
+                    $query->where('area', '>=', $minimum)->where('area', '<=', $maximum)
+                        ->where(function ($place) {
+                            $place->where('ward_name', $this->form['ward_name'])->orWhere('district_name', $this->form['district_name']);
+                        });
+                })->when($sameUnitIds !== [], fn ($q) => $q->orWhereIn('id', $sameUnitIds));
             })
             ->orderByRaw('ABS(area - ?) ASC', [$area])
             ->limit(8)
@@ -221,16 +245,61 @@ class ListingIntake extends Component
     }
 
     private const STEP_FIELDS = [
-        1 => ['form.title', 'form.transaction_type', 'form.property_type', 'form.province_name', 'form.district_name', 'form.ward_name', 'form.precise_address', 'form.asking_price', 'form.price_unit'],
-        2 => ['form.land_type', 'form.land_area', 'form.front_width', 'form.road_width', 'form.construction_area', 'form.usable_area', 'form.floors', 'form.bedrooms', 'form.toilets', 'form.description'],
-        3 => ['form.legal_status', 'form.legal_notes', 'form.video_link', 'media', 'media.*'],
-        4 => ['form.owner_name', 'form.owner_phone', 'form.source_user_id', 'form.owner_user_id', 'form.supplement_note'],
+        1 => ['form.title', 'form.transaction_type', 'form.property_type', 'form.province_name', 'form.district_name', 'form.ward_name', 'form.precise_address', 'form.asking_price', 'form.price_unit', 'form.project_name', 'form.tower', 'form.unit_code'],
+        2 => ['form.land_type', 'form.land_area', 'form.front_width', 'form.road_width', 'form.construction_area', 'form.usable_area', 'form.floors', 'form.bedrooms', 'form.toilets', 'form.description', 'form.unit_type', 'form.net_area', 'form.gross_area', 'form.floor_level', 'form.balcony_direction', 'form.view_type', 'form.negotiable_price'],
+        3 => ['form.legal_status', 'form.legal_notes', 'form.video_link', 'media', 'media.*', 'form.red_book', 'form.sale_contract', 'form.ownership_term', 'form.mortgage_status'],
+        4 => ['form.owner_name', 'form.owner_phone', 'form.source_user_id', 'form.owner_user_id', 'form.supplement_note', 'form.accuracy_confirmed'],
     ];
+
+    /** @return array<string, string> */
+    protected function messages(): array
+    {
+        return [
+            'required' => 'Vui lòng nhập :attribute.',
+            'accepted' => 'Vui lòng tích ô xác nhận thông tin chính xác trước khi gửi nguồn.',
+            'numeric' => ':attribute phải là một số.',
+            'integer' => ':attribute phải là số nguyên.',
+            'min.numeric' => ':attribute phải từ :min trở lên.',
+            'max.numeric' => ':attribute không được lớn hơn :max.',
+            'min.string' => ':attribute cần có ít nhất :min ký tự.',
+            'max.string' => ':attribute không được vượt quá :max ký tự.',
+            'in' => ':attribute không hợp lệ, vui lòng chọn lại.',
+            'url' => ':attribute phải là một liên kết hợp lệ (bắt đầu bằng https://).',
+            'lte' => ':attribute không được cao hơn giá chào.',
+            'mimes' => ':attribute chỉ nhận định dạng: :values.',
+            'max.file' => 'Mỗi tệp không được lớn hơn 20 MB.',
+            'max.array' => 'Chỉ được tải lên tối đa :max tệp.',
+            'exists' => ':attribute không hợp lệ.',
+        ];
+    }
+
+    /** @return array<string, string> */
+    protected function validationAttributes(): array
+    {
+        return [
+            'form.title' => 'tên nguồn hàng', 'form.transaction_type' => 'nhu cầu giao dịch', 'form.property_type' => 'loại bất động sản',
+            'form.province_name' => 'tỉnh / thành phố', 'form.district_name' => 'quận / huyện', 'form.ward_name' => 'phường / xã',
+            'form.precise_address' => 'địa chỉ chính xác', 'form.asking_price' => 'giá chào', 'form.price_unit' => 'đơn vị giá',
+            'form.land_area' => 'diện tích đất', 'form.front_width' => 'ngang mặt tiền', 'form.road_width' => 'đường trước nhà',
+            'form.construction_area' => 'diện tích xây dựng', 'form.usable_area' => 'diện tích sử dụng', 'form.floors' => 'số tầng',
+            'form.bedrooms' => 'số phòng ngủ', 'form.toilets' => 'số toilet', 'form.land_type' => 'loại đất',
+            'form.legal_status' => 'tình trạng pháp lý', 'form.legal_notes' => 'ghi chú pháp lý', 'form.video_link' => 'liên kết video',
+            'form.owner_name' => 'tên chủ nhà', 'form.owner_phone' => 'điện thoại chủ nhà', 'form.description' => 'mô tả',
+            'form.supplement_note' => 'ghi chú bổ sung', 'form.source_user_id' => 'người lấy nguồn', 'form.owner_user_id' => 'người phụ trách',
+            'form.project_name' => 'tên dự án', 'form.tower' => 'tòa / tháp', 'form.unit_code' => 'mã căn', 'form.unit_type' => 'loại căn',
+            'form.net_area' => 'diện tích thông thủy', 'form.gross_area' => 'diện tích tim tường', 'form.floor_level' => 'tầng',
+            'form.balcony_direction' => 'hướng ban công', 'form.view_type' => 'view', 'form.negotiable_price' => 'giá thương lượng',
+            'form.red_book' => 'tình trạng sổ hồng', 'form.sale_contract' => 'hợp đồng mua bán', 'form.ownership_term' => 'thời hạn sở hữu',
+            'form.mortgage_status' => 'tình trạng thế chấp', 'form.accuracy_confirmed' => 'cam kết thông tin chính xác',
+            'media' => 'tệp đính kèm', 'media.*' => 'tệp đính kèm',
+        ];
+    }
 
     /** @return array<string, array<int, string>> */
     private function intakeRules(): array
     {
-        return [
+        $apartment = ($this->form['property_type'] ?? '') === 'Căn hộ';
+        $rules = [
             'form.title' => ['required', 'string', 'min:8', 'max:255'],
             'form.transaction_type' => ['required', 'in:Cần bán,Cho thuê'],
             'form.property_type' => ['required', 'in:Đất nền,Nhà phố,Căn hộ,Biệt thự,Mặt bằng'],
@@ -260,7 +329,31 @@ class ListingIntake extends Component
             'form.owner_user_id' => ['required', 'integer', 'exists:users,id'],
             'media' => ['array', 'max:10'],
             'media.*' => ['file', 'mimes:jpg,jpeg,png,webp,pdf,mp4', 'max:20480'],
+            'form.accuracy_confirmed' => [$this->editingWorkflowId ? 'nullable' : 'accepted'],
         ];
+        $options = fn (string $key) => 'in:' . implode(',', self::APARTMENT_OPTIONS[$key]);
+        if ($apartment) {
+            // The net (thông thủy) area is the canonical area of an apartment; land-only fields do not apply.
+            $rules['form.land_area'] = ['nullable', 'numeric'];
+            $rules += [
+                'form.project_name' => ['required', 'string', 'max:150'],
+                'form.tower' => ['nullable', 'string', 'max:60'],
+                'form.unit_code' => ['required', 'string', 'max:40'],
+                'form.unit_type' => ['nullable', $options('unit_type')],
+                'form.net_area' => ['required', 'numeric', 'min:1', 'max:100000'],
+                'form.gross_area' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+                'form.floor_level' => ['nullable', 'integer', 'min:0', 'max:200'],
+                'form.balcony_direction' => ['nullable', $options('balcony_direction')],
+                'form.view_type' => ['nullable', $options('view_type')],
+                'form.negotiable_price' => ['nullable', 'numeric', 'min:0', 'lte:form.asking_price'],
+                'form.red_book' => ['nullable', $options('red_book')],
+                'form.sale_contract' => ['nullable', $options('sale_contract')],
+                'form.ownership_term' => ['nullable', $options('ownership_term')],
+                'form.mortgage_status' => ['nullable', $options('mortgage_status')],
+            ];
+        }
+
+        return $rules;
     }
 
     /** Validate everything; on failure jump to the first wizard step that has an error. */
@@ -328,9 +421,14 @@ class ListingIntake extends Component
                 $mediaPaths[] = $file->store('nova/intakes/' . now()->format('Y/m'), 'local');
             }
 
+            $data = $this->form;
+            if (($data['property_type'] ?? '') === 'Căn hộ') {
+                $data['land_area'] = $data['net_area'];
+                foreach (['land_type', 'front_width', 'road_width', 'construction_area', 'usable_area', 'floors'] as $landOnly) $data[$landOnly] = '';
+            }
             $workflow = $this->editingWorkflowId
-                ? $service->updateIntake(auth()->user(), $this->editingWorkflowId, $this->form, $mediaPaths)
-                : $service->createIntake(auth()->user(), $this->form, $mediaPaths);
+                ? $service->updateIntake(auth()->user(), $this->editingWorkflowId, $data, $mediaPaths)
+                : $service->createIntake(auth()->user(), $data, $mediaPaths);
             $this->showForm = false;
             $this->successMessage = ($this->editingWorkflowId ? 'Đã bổ sung hồ sơ ' : 'Đã gửi nguồn hàng ')
                 . ($workflow->listing?->code ?? '') . '. Hồ sơ đang ở trạng thái Mới gửi.';
@@ -488,6 +586,14 @@ class ListingIntake extends Component
         abort_unless(auth()->user()?->hasVerifiedNovaSession(), 403);
     }
 
+    /** @return array<string, mixed> */
+    private function apartmentFormValues(?\App\Models\NovaApartmentDetail $detail): array
+    {
+        $values = [];
+        foreach (array_keys(\App\Models\NovaApartmentDetail::FORM_FIELDS) as $key) $values[$key] = $detail?->{$key} ?? ($key === 'unit_type' ? 'Căn thường' : '');
+        return $values;
+    }
+
     private function resetForm(): void
     {
         $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'editingWorkflowId']);
@@ -501,6 +607,10 @@ class ListingIntake extends Component
             'toilets' => '', 'asking_price' => '', 'price_unit' => 'Tỷ', 'legal_status' => '',
             'legal_notes' => '', 'owner_name' => '', 'owner_phone' => '', 'description' => '',
             'video_link' => '', 'source_user_id' => auth()->id(), 'owner_user_id' => auth()->id(), 'supplement_note' => '',
+            'project_name' => '', 'tower' => '', 'unit_code' => '', 'unit_type' => 'Căn thường',
+        'net_area' => '', 'gross_area' => '', 'floor_level' => '', 'balcony_direction' => '', 'view_type' => '',
+        'negotiable_price' => '', 'red_book' => '', 'sale_contract' => '', 'ownership_term' => '', 'mortgage_status' => '',
+        'accuracy_confirmed' => false,
         ];
     }
 }

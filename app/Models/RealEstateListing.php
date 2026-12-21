@@ -47,6 +47,11 @@ class RealEstateListing extends Model
         return $this->hasOne(NovaListingWorkflow::class, 'listing_id');
     }
 
+    public function novaApartment(): HasOne
+    {
+        return $this->hasOne(NovaApartmentDetail::class, 'listing_id');
+    }
+
     public function novaValuations(): HasMany
     {
         return $this->hasMany(NovaValuation::class, 'listing_id')->latest();

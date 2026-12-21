@@ -72,6 +72,8 @@ class NovaListingWorkflowService
                 'media_paths' => array_values($mediaPaths),
             ]);
 
+            $this->syncApartment($listing->id, $data);
+
             \App\Models\NovaValuation::query()->create([
                 'listing_id' => $listing->id,
                 'valuation_type' => 'asking',
@@ -91,6 +93,8 @@ class NovaListingWorkflowService
                 'source_user_id' => $sourceUserId,
                 'owner_user_id' => $ownerUserId,
                 'media_count' => count($mediaPaths),
+                'property_type' => $data['property_type'],
+                'accuracy_confirmed' => ! empty($data['accuracy_confirmed']),
             ], null);
 
             return $workflow;
@@ -150,6 +154,8 @@ class NovaListingWorkflowService
                 'media_paths' => array_values(array_merge($workflow->media_paths ?? [], $mediaPaths)),
             ])->save();
 
+            $this->syncApartment($listing->id, $data);
+
             NovaValuation::query()->updateOrCreate(
                 ['listing_id' => $listing->id, 'valuation_type' => 'asking', 'status' => 'recorded'],
                 [
@@ -170,6 +176,21 @@ class NovaListingWorkflowService
 
             return $workflow->load('listing');
         });
+    }
+
+    /** Apartment attributes exist only for property_type "Căn hộ"; switching the type removes them. */
+    private function syncApartment(int $listingId, array $data): void
+    {
+        if (($data['property_type'] ?? '') !== 'Căn hộ') {
+            \App\Models\NovaApartmentDetail::query()->where('listing_id', $listingId)->delete();
+            return;
+        }
+        $values = [];
+        foreach (\App\Models\NovaApartmentDetail::FORM_FIELDS as $key => $column) {
+            $value = $data[$key] ?? null;
+            $values[$column] = is_string($value) ? (trim($value) === '' ? null : trim($value)) : ($value === '' ? null : $value);
+        }
+        \App\Models\NovaApartmentDetail::query()->updateOrCreate(['listing_id' => $listingId], $values);
     }
 
     /** A single existing listing ID remains the canonical record throughout its NOVA lifecycle. */

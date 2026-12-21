@@ -321,6 +321,8 @@ class InventoryDesk extends Component
     {
         return RealEstateListing::query()
             ->novaInventory()
+            // unit_code and negotiable_price are deliberately not selected: they never appear in inventory screens.
+            ->with(['novaApartment:id,listing_id,project_name,tower,unit_type,net_area,gross_area,floor_level,balcony_direction,view_type,red_book,sale_contract,ownership_term,mortgage_status'])
             ->with(['novaWorkflow:id,listing_id,construction_area,usable_area,land_type,source_user_id,entered_by_user_id,owner_user_id,legal_status'])
             ->with(['novaValuations' => fn ($query) => $query
                 ->where('valuation_type', 'approved_final')

@@ -414,3 +414,14 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - Shortcut panel "Chức năng dành cho …" lists six destinations per role; every link was verified reachable for its own role.
 - Not built from the mockup: commission summary, KPI percentage, avatar. Those wait for the commission and KPI rules to be approved. The italic serif subtitle was replaced by the app font because the italic face broke Vietnamese diacritics (the same fix applies to the intake wizard banner).
 - No schema change.
+
+## Apartment intake fields (2026-12-22)
+
+- Based on the supplied desktop mockup "Thêm nguồn căn hộ". The intake wizard now adapts when the property type is "Căn hộ": step 1 adds project, tower and unit code; step 2 replaces the land fields with unit type, net (thông thủy) and gross (tim tường) area, floor, bedrooms/WC, balcony direction, view and the lowest negotiable price; step 3 adds red book, sale contract, ownership term and mortgage status. The banner reads "Thêm nguồn căn hộ".
+- Storage: new table `nova_apartment_details` (one row per apartment listing, removed if the type is changed away from "Căn hộ"). The canonical `real_estate_listings.area` holds the net area, so duplicate screening, inventory area and price per m² keep working.
+- Protected fields: `unit_code` and `negotiable_price` never appear in the preview or in inventory screens (the inventory query does not even select them). Duplicate screening additionally flags the same project and unit code regardless of the written area.
+- Inventory: list rows show project and tower; the detail panel shows an "Thông tin căn hộ" block.
+- Also added: Vietnamese validation messages and field names for the whole intake form (previously English), and a required "information is accurate" confirmation on new submissions, recorded in the `listing.intake_started` audit event as `accuracy_confirmed`.
+- Commission policy and expected-commission panels from the mockup are intentionally not built (the split is still undecided). "Save draft" and the map picker are not built either.
+- Deployment note: run `php artisan migrate` (adds `nova_apartment_details`); no existing table changes.
+- Lesson: lint the compiled Blade output (`compileString`) before deploying; a glued `@else@if` or `@endif@endif` broke the intake view once.
