@@ -93,11 +93,15 @@
                         <section class="space-y-3"><div class="rounded-xl bg-slate-50 p-4"><p class="text-xs text-slate-500">Tình trạng pháp lý</p><p class="mt-1 text-lg font-bold text-[#0f3d2e]">{{ $selectedListing->novaWorkflow?->legal_status ?: 'Chưa ghi nhận' }}</p></div><p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">Đây là tình trạng do người lấy nguồn khai báo và đã qua xác minh hồ sơ. Giấy tờ gốc và ghi chú pháp lý chi tiết chỉ xem trong luồng nghiệp vụ được phân quyền.</p>
                             <div class="rounded-xl border border-slate-200 p-4"><p class="text-sm font-semibold text-slate-900">Giấy tờ gốc (PDF)</p>
                                 @if($documentCount === 0)<p class="mt-1 text-xs text-slate-500">Hồ sơ này chưa đính kèm giấy tờ dạng PDF.</p>
-                                @elseif($contactAccess && in_array($contactAccess['state'], ['direct', 'granted'], true))
-                                    <p class="mt-1 text-xs text-slate-500">Mỗi lần mở đều được ghi vào nhật ký kiểm toán.</p>
+                                @elseif($documentAccess && in_array($documentAccess['state'], ['direct', 'granted'], true))
+                                    <p class="mt-1 text-xs text-slate-500">@if($documentAccess['grant'])Quyền mở đến {{ $documentAccess['grant']->expires_at->format('H:i d/m/Y') }}. @endif Mỗi lần mở đều được ghi vào nhật ký kiểm toán.</p>
                                     <div class="mt-2 flex flex-wrap gap-2">@for($d = 0; $d < $documentCount; $d++)<a href="{{ route('nova.document', ['listing' => $selectedListing->id, 'index' => $d]) }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-xl border border-[#0f3d2e] px-4 py-2 text-sm font-semibold text-[#0f3d2e] hover:bg-emerald-50">Xem bản gốc {{ $d + 1 }}</a>@endfor</div>
                                 @else
-                                    <p class="mt-1 text-xs text-slate-500">Có {{ $documentCount }} tệp giấy tờ gốc. Hãy xin quyền xem thông tin chủ nhà ở khung bên dưới; sau khi Admin duyệt, bạn sẽ mở được trong thời hạn được cấp.</p>
+                                    @if($documentAccess && $documentAccess['state'] === 'pending')
+                                        <div class="mt-1 flex flex-wrap items-center gap-3"><p class="text-xs text-slate-600">Có {{ $documentCount }} tệp giấy tờ gốc. Yêu cầu xem giấy tờ gửi lúc {{ $documentAccess['request']->created_at->format('H:i d/m') }} đang chờ Admin duyệt.</p><button type="button" wire:click="cancelAccessRequest({{ $documentAccess['request']->id }})" wire:confirm="Hủy yêu cầu xem giấy tờ gốc?" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy yêu cầu</button></div>
+                                    @else
+                                        <div class="mt-1 flex flex-wrap items-center gap-3"><p class="text-xs text-slate-600">Có {{ $documentCount }} tệp giấy tờ gốc. Quyền xem thông tin chủ nhà không mở được giấy tờ; cần xin riêng, Admin duyệt và quyền chỉ kéo dài 1–2 giờ.</p><button type="button" wire:click="openAccessRequest('document.view')" class="min-h-11 rounded-xl bg-[#0f3d2e] px-4 py-2 text-sm font-semibold text-white">Xin quyền xem giấy tờ gốc</button></div>
+                                    @endif
                                 @endif
                             </div></section>
                     @elseif($detailTab === 'history')
@@ -180,11 +184,11 @@
     @if($selectedListing && $showAccessRequest)
         <div class="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="access-request-title">
             <section class="w-full max-w-lg rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6">
-                <h2 id="access-request-title" class="text-lg font-semibold text-[#0f3d2e]">Xin quyền xem thông tin chủ nhà</h2>
+                <h2 id="access-request-title" class="text-lg font-semibold text-[#0f3d2e]">{{ $accessPermission === 'document.view' ? 'Xin quyền xem giấy tờ gốc' : 'Xin quyền xem thông tin chủ nhà' }}</h2>
                 <p class="mb-4 mt-1 text-xs text-slate-600">Sản phẩm {{ $selectedListing->code ?: 'SP-'.$selectedListing->id }}. Admin duyệt từng yêu cầu; quyền chỉ có hiệu lực trong thời hạn bạn chọn và mọi lần xem đều được ghi lại.</p>
                 <div class="space-y-3">
                     <label class="block text-sm font-medium">Mục đích sử dụng<select wire:model="accessForm.purpose" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaAccessService::PURPOSES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
-                    <label class="block text-sm font-medium">Thời hạn xem<select wire:model="accessForm.duration" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaAccessService::DURATIONS as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
+                    <label class="block text-sm font-medium">Thời hạn xem<select wire:model="accessForm.duration" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach($accessPermission === 'document.view' ? \App\Services\NovaAccessService::DOCUMENT_DURATIONS : \App\Services\NovaAccessService::DURATIONS as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
                     <label class="block text-sm font-medium">Lý do cụ thể<textarea wire:model="accessForm.reason" rows="3" maxlength="1000" placeholder="Ví dụ: khách Nguyễn A hẹn xem nhà chiều mai, cần xác nhận lịch với chủ nhà" class="mt-1 w-full rounded-xl border-slate-300 text-sm"></textarea></label>
                     @foreach(['accessForm.purpose','accessForm.duration','accessForm.reason'] as $field)@error($field)<p class="text-xs text-red-600">{{ $message }}</p>@enderror @endforeach
                 </div>

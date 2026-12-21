@@ -202,13 +202,13 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-semibold text-slate-900">{{ $row->requester?->name ?: 'Nhân sự đã xóa' }}</h3>
-                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{{ $row->listing?->code ?: 'SP-'.$row->listing_id }}</span>
+                                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{{ $row->listing?->code ?: 'SP-'.$row->listing_id }}</span><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $row->permission === 'document.view' ? 'bg-violet-100 text-violet-800' : 'bg-sky-100 text-sky-800' }}">{{ \App\Services\NovaAccessService::PERMISSIONS[$row->permission] ?? $row->permission }}</span>
                                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ ['pending' => 'bg-amber-100 text-amber-900', 'active' => 'bg-emerald-100 text-emerald-800', 'expired' => 'bg-slate-100 text-slate-600', 'revoked' => 'bg-red-100 text-red-800', 'rejected' => 'bg-red-100 text-red-800', 'cancelled' => 'bg-slate-100 text-slate-600'][$state] ?? 'bg-slate-100 text-slate-600' }}">{{ ['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'expired' => 'Đã hết hạn', 'revoked' => 'Đã thu hồi', 'rejected' => 'Đã từ chối', 'cancelled' => 'Người gửi đã hủy'][$state] ?? $state }}</span>
                                 </div>
                                 <p class="mt-1 text-sm text-slate-600">{{ $row->listing?->title }}</p>
                                 <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
                                     <div><dt class="inline font-medium">Mục đích: </dt><dd class="inline">{{ \App\Services\NovaAccessService::PURPOSES[$row->purpose] ?? $row->purpose }}</dd></div>
-                                    <div><dt class="inline font-medium">Thời hạn xin: </dt><dd class="inline">{{ \App\Services\NovaAccessService::DURATIONS[$row->duration_minutes] ?? $row->duration_minutes.' phút' }}</dd></div>
+                                    <div><dt class="inline font-medium">Thời hạn xin: </dt><dd class="inline">{{ (\App\Services\NovaAccessService::DURATIONS + \App\Services\NovaAccessService::DOCUMENT_DURATIONS)[$row->duration_minutes] ?? $row->duration_minutes.' phút' }}</dd></div>
                                     <div><dt class="inline font-medium">Gửi lúc: </dt><dd class="inline">{{ $row->created_at->format('H:i d/m/Y') }}</dd></div>
                                     @if($row->expires_at)<div><dt class="inline font-medium">Hết hạn: </dt><dd class="inline">{{ $row->expires_at->format('H:i d/m/Y') }}</dd></div>@endif
                                     @if($row->reviewer)<div><dt class="inline font-medium">Người xử lý: </dt><dd class="inline">{{ $row->reviewer->name }}</dd></div>@endif

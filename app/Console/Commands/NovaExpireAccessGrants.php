@@ -32,8 +32,8 @@ class NovaExpireAccessGrants extends Command
                 ]);
                 NovaNotification::query()->firstOrCreate(['dedupe_key' => 'access-expired:' . $grant->id], [
                     'recipient_user_id' => $grant->requester_id, 'type' => 'access_decision',
-                    'title' => 'Quyền xem thông tin chủ nhà đã hết hạn',
-                    'body' => 'Quyền xem thông tin liên hệ' . ($listing ? ' của sản phẩm ' . $listing->code : '') . ' đã hết hạn. Gửi yêu cầu mới nếu cần xem lại.',
+                    'title' => ($grant->permission === 'document.view' ? 'Quyền xem giấy tờ gốc' : 'Quyền xem thông tin chủ nhà') . ' đã hết hạn',
+                    'body' => ($grant->permission === 'document.view' ? 'Quyền xem giấy tờ gốc' : 'Quyền xem thông tin liên hệ') . ($listing ? ' của sản phẩm ' . $listing->code : '') . ' đã hết hạn. Gửi yêu cầu mới nếu cần xem lại.',
                 ]);
                 $done++;
             });

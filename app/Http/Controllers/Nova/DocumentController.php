@@ -38,9 +38,9 @@ class DocumentController extends Controller
             $log('access.document_denied', ['listing_code' => $model->code, 'document' => $index, 'rule' => $deny['rule']], $deny['message']);
             abort(403, $deny['message']);
         }
-        if (! $access->canViewContact($actor, $model)) {
+        if (! $access->canViewDocument($actor, $model)) {
             $log('access.document_denied', ['listing_code' => $model->code, 'document' => $index], 'Không có quyền xem giấy tờ gốc.');
-            abort(403, 'Bạn chưa có quyền xem giấy tờ gốc. Hãy xin quyền xem thông tin chủ nhà và chờ Admin duyệt.');
+            abort(403, 'Bạn chưa có quyền xem giấy tờ gốc. Hãy xin quyền xem giấy tờ gốc trong chi tiết sản phẩm và chờ Admin duyệt.');
         }
         abort_unless(Storage::disk('local')->exists($paths[$index]), 404);
 

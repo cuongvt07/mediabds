@@ -38,6 +38,7 @@ class InventoryDesk extends Component
     public string $changeMessage = '';
     public string $changeError = '';
     public bool $showAccessRequest = false;
+    public string $accessPermission = 'contact.view';
     public array $accessForm = ['duration' => 240, 'purpose' => 'introduce_customer', 'reason' => ''];
     public ?array $contact = null;
     public string $accessMessage = '';
@@ -105,15 +106,18 @@ class InventoryDesk extends Component
         $this->contact = null;
         $this->accessMessage = '';
         $this->accessError = '';
+        $this->accessPermission = 'contact.view';
         $this->accessForm = ['duration' => 240, 'purpose' => 'introduce_customer', 'reason' => ''];
     }
 
-    public function openAccessRequest(): void
+    public function openAccessRequest(string $permission = 'contact.view'): void
     {
         $this->authorizeInventory();
-        abort_unless($this->selectedListingId, 404);
+        abort_unless($this->selectedListingId && array_key_exists($permission, NovaAccessService::PERMISSIONS), 404);
         $this->resetValidation();
         $this->accessError = '';
+        $this->accessPermission = $permission;
+        $this->accessForm['duration'] = $permission === 'document.view' ? 120 : 240;
         $this->showAccessRequest = true;
     }
 
@@ -122,7 +126,7 @@ class InventoryDesk extends Component
         $this->authorizeInventory();
         abort_unless($this->selectedListingId, 404);
         $this->validate([
-            'accessForm.duration' => ['required', 'integer', 'in:' . implode(',', array_keys(NovaAccessService::DURATIONS))],
+            'accessForm.duration' => ['required', 'integer', 'in:' . implode(',', array_keys($this->accessPermission === 'document.view' ? NovaAccessService::DOCUMENT_DURATIONS : NovaAccessService::DURATIONS))],
             'accessForm.purpose' => ['required', 'in:' . implode(',', array_keys(NovaAccessService::PURPOSES))],
             'accessForm.reason' => ['required', 'string', 'min:10', 'max:1000'],
         ], [
@@ -132,7 +136,7 @@ class InventoryDesk extends Component
             'accessForm.reason.max' => 'Lý do không được vượt quá 1000 ký tự.',
         ]);
         try {
-            $service->request(auth()->user(), (int) $this->selectedListingId, (int) $this->accessForm['duration'], $this->accessForm['purpose'], $this->accessForm['reason']);
+            $service->request(auth()->user(), (int) $this->selectedListingId, (int) $this->accessForm['duration'], $this->accessForm['purpose'], $this->accessForm['reason'], $this->accessPermission);
             $this->showAccessRequest = false;
             $this->accessForm['reason'] = '';
             $this->accessMessage = 'Đã gửi yêu cầu. Admin sẽ duyệt và bạn nhận thông báo khi có kết quả.';
@@ -149,7 +153,7 @@ class InventoryDesk extends Component
         $this->authorizeInventory();
         try {
             $service->cancel(auth()->user(), $requestId);
-            $this->accessMessage = 'Đã hủy yêu cầu xem thông tin liên hệ.';
+            $this->accessMessage = 'Đã hủy yêu cầu.';
         } catch (AuthorizationException $exception) { abort(403, $exception->getMessage()); }
         catch (ValidationException $exception) { $this->accessError = collect($exception->errors())->flatten()->first(); }
     }
@@ -272,6 +276,7 @@ class InventoryDesk extends Component
 
         // Protected owner contact: state is recomputed on every render, so an expired or revoked grant hides the number at once.
         $contactAccess = null;
+        $documentAccess = null;
         if ($selectedListing) {
             $access = app(NovaAccessService::class);
             $actor = auth()->user();
@@ -284,6 +289,13 @@ class InventoryDesk extends Component
                 'masked' => NovaAccessService::maskPhone($selectedListing->novaWorkflow?->owner_phone),
             ];
             if (! ($direct || $grant)) $this->contact = null;
+            // Original papers have their own state: a contact grant does not open them.
+            $docGrant = $direct ? null : $access->activeGrant($actor, $selectedListing->id, 'document.view');
+            $docLatest = ($direct || $docGrant) ? null : $access->latestRequest($actor, $selectedListing->id, 'document.view');
+            $documentAccess = [
+                'state' => $direct ? 'direct' : ($docGrant ? 'granted' : ($docLatest?->status === 'pending' ? 'pending' : 'locked')),
+                'grant' => $docGrant, 'request' => $docLatest,
+            ];
         }
 
         $documentCount = $selectedListing ? count(NovaAccessService::documentPaths(NovaListingWorkflow::query()->where('listing_id', $selectedListing->id)->first(['id', 'media_paths']))) : 0;
@@ -316,7 +328,7 @@ class InventoryDesk extends Component
             ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
             : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess', 'stats', 'history', 'documentCount'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess', 'documentAccess', 'stats', 'history', 'documentCount'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 

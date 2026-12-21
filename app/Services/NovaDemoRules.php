@@ -37,7 +37,8 @@ class NovaDemoRules
         if ($actor->hasNovaRole(['admin'])) return null;
 
         // Admin-managed rules (stored in the database) apply whether or not the demo rule set is switched on.
-        if (in_array($action, ['contact.view', 'document.view'], true) && $rule = app(NovaDenyRuleService::class)->match($actor, $listing, $action)) {
+        $viewAction = str_replace('.request', '.view', $action);
+        if (in_array($viewAction, ['contact.view', 'document.view'], true) && $rule = app(NovaDenyRuleService::class)->match($actor, $listing, $viewAction)) {
             return ['rule' => 'R' . $rule->id . '-deny-rule', 'message' => 'Quyền này đang bị Admin chặn (' . $rule->reason . '). Liên hệ Admin nếu cần xem lại.'];
         }
 

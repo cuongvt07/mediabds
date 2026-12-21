@@ -27,6 +27,9 @@ class NovaAccessService
 {
     public const ROLES = ['admin', 'team_lead_ctv', 'ctv', 'team_lead_expert', 'expert', 'consultant'];
     public const DURATIONS = [60 => '1 giờ', 240 => '4 giờ', 1440 => '24 giờ'];
+    /** Original papers are the most sensitive data, so grants for them are shorter. */
+    public const DOCUMENT_DURATIONS = [60 => '1 giờ', 120 => '2 giờ'];
+    public const PERMISSIONS = ['contact.view' => 'Thông tin chủ nhà', 'document.view' => 'Giấy tờ gốc'];
     public const PURPOSES = [
         'introduce_customer' => 'Giới thiệu cho khách',
         'verify_information' => 'Xác minh thông tin',
@@ -44,16 +47,24 @@ class NovaAccessService
         return in_array((int) $actor->id, array_filter([(int) $workflow->source_user_id, (int) $workflow->owner_user_id]), true);
     }
 
-    public function activeGrant(User $actor, int $listingId): ?NovaAccessRequest
+    public function activeGrant(User $actor, int $listingId, string $permission = 'contact.view'): ?NovaAccessRequest
     {
         return NovaAccessRequest::query()->where('requester_id', $actor->id)->where('listing_id', $listingId)
-            ->where('permission', 'contact.view')->activeGrant()->latest('id')->first();
+            ->where('permission', $permission)->activeGrant()->latest('id')->first();
     }
 
-    public function latestRequest(User $actor, int $listingId): ?NovaAccessRequest
+    public function latestRequest(User $actor, int $listingId, string $permission = 'contact.view'): ?NovaAccessRequest
     {
         return NovaAccessRequest::query()->where('requester_id', $actor->id)->where('listing_id', $listingId)
-            ->where('permission', 'contact.view')->latest('id')->first();
+            ->where('permission', $permission)->latest('id')->first();
+    }
+
+    /** Original papers: Admin, the source/owner, or a grant made for the papers themselves (a contact grant does not open them). */
+    public function canViewDocument(User $actor, RealEstateListing $listing): bool
+    {
+        $workflow = NovaListingWorkflow::query()->where('listing_id', $listing->id)->first();
+        if (! $workflow) return false;
+        return $this->hasDirectContactAccess($actor, $workflow) || $this->activeGrant($actor, $listing->id, 'document.view') !== null;
     }
 
     public function canViewContact(User $actor, RealEstateListing $listing): bool
@@ -63,17 +74,21 @@ class NovaAccessService
         return $this->hasDirectContactAccess($actor, $workflow) || $this->activeGrant($actor, $listing->id) !== null;
     }
 
-    public function request(User $actor, int $listingId, int $durationMinutes, string $purpose, string $reason): NovaAccessRequest
+    public function request(User $actor, int $listingId, int $durationMinutes, string $purpose, string $reason, string $permission = 'contact.view'): NovaAccessRequest
     {
         $this->assertStaff($actor);
-        if (! array_key_exists($durationMinutes, self::DURATIONS)) {
+        if (! array_key_exists($permission, self::PERMISSIONS)) {
+            throw ValidationException::withMessages(['accessRequest' => 'Loại quyền xin không hợp lệ.']);
+        }
+        $durations = $permission === 'document.view' ? self::DOCUMENT_DURATIONS : self::DURATIONS;
+        if (! array_key_exists($durationMinutes, $durations)) {
             throw ValidationException::withMessages(['accessForm.duration' => 'Thời hạn truy cập không hợp lệ.']);
         }
         if (! array_key_exists($purpose, self::PURPOSES)) {
             throw ValidationException::withMessages(['accessForm.purpose' => 'Mục đích sử dụng không hợp lệ.']);
         }
         $listingForPolicy = RealEstateListing::query()->novaInventory()->whereKey($listingId)->first();
-        if ($listingForPolicy && ($deny = app(NovaDemoRules::class)->deny($actor, $listingForPolicy, 'contact.request'))) {
+        if ($listingForPolicy && ($deny = app(NovaDemoRules::class)->deny($actor, $listingForPolicy, $permission === 'document.view' ? 'document.request' : 'contact.request'))) {
             $this->auditSubject($actor, 'access.contact_denied', $listingForPolicy, ['listing_code' => $listingForPolicy->code, 'rule' => $deny['rule'], 'policy' => app(NovaDemoRules::class)->version(), 'stage' => 'request'], $deny['message']);
             throw ValidationException::withMessages(['accessRequest' => $deny['message']]);
         }
@@ -82,7 +97,7 @@ class NovaAccessService
             throw ValidationException::withMessages(['accessForm.reason' => 'Vui lòng nêu lý do cụ thể (ít nhất 10 ký tự).']);
         }
 
-        return DB::transaction(function () use ($actor, $listingId, $durationMinutes, $purpose, $reason) {
+        return DB::transaction(function () use ($actor, $listingId, $durationMinutes, $purpose, $reason, $permission) {
             $listing = RealEstateListing::query()->novaInventory()->whereKey($listingId)->lockForUpdate()->firstOrFail();
             $workflow = NovaListingWorkflow::query()->where('listing_id', $listing->id)->firstOrFail();
             if ($this->hasDirectContactAccess($actor, $workflow)) {
@@ -90,10 +105,10 @@ class NovaAccessService
             }
             // Serialise per requester so double clicks cannot create two requests.
             User::query()->whereKey($actor->id)->lockForUpdate()->first();
-            if ($this->activeGrant($actor, $listing->id)) {
+            if ($this->activeGrant($actor, $listing->id, $permission)) {
                 throw ValidationException::withMessages(['accessRequest' => 'Bạn đang có quyền xem còn hiệu lực cho sản phẩm này.']);
             }
-            if (NovaAccessRequest::query()->where('requester_id', $actor->id)->where('listing_id', $listing->id)->where('status', 'pending')->exists()) {
+            if (NovaAccessRequest::query()->where('requester_id', $actor->id)->where('listing_id', $listing->id)->where('permission', $permission)->where('status', 'pending')->exists()) {
                 throw ValidationException::withMessages(['accessRequest' => 'Yêu cầu trước của bạn đang chờ Admin duyệt.']);
             }
             if (NovaAccessRequest::query()->where('requester_id', $actor->id)->where('status', 'pending')->count() >= self::MAX_PENDING_PER_USER) {
@@ -101,11 +116,11 @@ class NovaAccessService
             }
 
             $request = NovaAccessRequest::query()->create([
-                'requester_id' => $actor->id, 'listing_id' => $listing->id, 'permission' => 'contact.view',
+                'requester_id' => $actor->id, 'listing_id' => $listing->id, 'permission' => $permission,
                 'purpose' => $purpose, 'reason' => $reason, 'duration_minutes' => $durationMinutes, 'status' => 'pending',
             ]);
             $this->audit($actor, 'access.requested', $request, null, [
-                'listing_code' => $listing->code, 'permission' => 'contact.view',
+                'listing_code' => $listing->code, 'permission' => $permission,
                 'purpose' => $purpose, 'duration_minutes' => $durationMinutes,
             ], $reason);
 
@@ -113,8 +128,8 @@ class NovaAccessService
             foreach ($admins as $adminId) {
                 if ((int) $adminId === (int) $actor->id) continue;
                 $this->notify((int) $adminId, 'access_request', "access-request-{$request->id}-{$adminId}",
-                    'Yêu cầu xem thông tin chủ nhà',
-                    ($actor->name ?: 'Nhân sự') . ' xin xem thông tin liên hệ sản phẩm ' . ($listing->code ?: 'SP-' . $listing->id) . '. Mở Trung tâm bảo mật để duyệt.');
+                    $permission === 'document.view' ? 'Yêu cầu xem giấy tờ gốc' : 'Yêu cầu xem thông tin chủ nhà',
+                    ($actor->name ?: 'Nhân sự') . ($permission === 'document.view' ? ' xin xem giấy tờ gốc sản phẩm ' : ' xin xem thông tin liên hệ sản phẩm ') . ($listing->code ?: 'SP-' . $listing->id) . '. Mở Trung tâm bảo mật để duyệt.');
             }
             return $request;
         });
@@ -148,8 +163,8 @@ class NovaAccessService
                 'status' => 'approved', 'expires_at' => $expires->toIso8601String(), 'requester_id' => $request->requester_id,
             ], $note ?: $request->reason);
             $this->notify((int) $request->requester_id, 'access_decision', "access-decision-{$request->id}",
-                'Yêu cầu xem thông tin chủ nhà đã được duyệt',
-                'Bạn có thể xem thông tin liên hệ đến ' . $expires->format('H:i d/m/Y') . '. Quyền tự hết hạn sau thời điểm này.');
+                $request->permission === 'document.view' ? 'Yêu cầu xem giấy tờ gốc đã được duyệt' : 'Yêu cầu xem thông tin chủ nhà đã được duyệt',
+                ($request->permission === 'document.view' ? 'Bạn có thể mở giấy tờ gốc đến ' : 'Bạn có thể xem thông tin liên hệ đến ') . $expires->format('H:i d/m/Y') . '. Quyền tự hết hạn sau thời điểm này.');
             return $request;
         });
     }
