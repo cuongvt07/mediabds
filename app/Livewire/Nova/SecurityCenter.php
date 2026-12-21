@@ -35,6 +35,14 @@ class SecurityCenter extends Component
     public bool $identityChecked = false;
     public string $tempPassword = '';
     public string $tempPasswordFor = '';
+    public string $denyType = 'user';
+    public string $denyUserId = '';
+    public string $denyRole = '';
+    public string $denyPermission = 'contact.view';
+    public string $denyListing = '';
+    public int $denyDays = 7;
+    public string $denyReason = '';
+    public ?int $disablingRuleId = null;
 
     public function mount(): void
     {
@@ -44,9 +52,9 @@ class SecurityCenter extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions', 'resets', 'policy'], true) && ($tab !== 'policy' || app(\App\Services\NovaDemoRules::class)->enabled()), 404);
+        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions', 'resets', 'deny', 'policy'], true) && ($tab !== 'policy' || app(\App\Services\NovaDemoRules::class)->enabled()), 404);
         $this->tab = $tab;
-        $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser', 'resetStaffId', 'dismissRequestId', 'identityChecked', 'tempPassword', 'tempPasswordFor']);
+        $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser', 'resetStaffId', 'dismissRequestId', 'identityChecked', 'tempPassword', 'tempPasswordFor', 'disablingRuleId']);
         $this->resetValidation();
         $this->resetPage();
     }
@@ -99,6 +107,48 @@ class SecurityCenter extends Component
         $this->actingSessionUser = $userId;
         $this->note = '';
         $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function createDenyRule(\App\Services\NovaDenyRuleService $service): void
+    {
+        $this->authorizeAdmin();
+        $this->error = $this->message = '';
+        $this->resetValidation();
+        try {
+            $service->create(auth()->user(), ['subject_type' => $this->denyType, 'user_id' => (int) $this->denyUserId, 'role' => $this->denyRole, 'permission' => $this->denyPermission,
+                'listing_code' => $this->denyListing, 'days' => $this->denyDays, 'reason' => $this->denyReason]);
+            $this->message = 'Đã đặt quy tắc chặn. Có hiệu lực ngay ở lần truy cập kế tiếp và được ghi nhật ký.';
+            $this->reset(['denyUserId', 'denyRole', 'denyListing', 'denyReason']);
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { foreach ($e->errors() as $field => $messages) $this->addError($field, $messages[0]); }
+    }
+
+    public function startDisableRule(int $ruleId): void
+    {
+        $this->authorizeAdmin();
+        abort_unless(\App\Models\NovaDenyRule::query()->inForce()->whereKey($ruleId)->exists(), 404);
+        $this->disablingRuleId = $ruleId;
+        $this->note = '';
+        $this->error = $this->message = '';
+        $this->resetValidation();
+    }
+
+    public function confirmDisableRule(\App\Services\NovaDenyRuleService $service): void
+    {
+        $this->authorizeAdmin();
+        abort_unless($this->disablingRuleId, 404);
+        try {
+            $service->disable(auth()->user(), $this->disablingRuleId, $this->note);
+            $this->message = 'Đã gỡ quy tắc chặn. Lịch sử vẫn được giữ.';
+            $this->reset(['disablingRuleId', 'note']);
+        } catch (AuthorizationException $e) { abort(403, $e->getMessage()); }
+        catch (ValidationException $e) { $this->error = collect($e->errors())->flatten()->first(); }
+    }
+
+    public function cancelDisableRule(): void
+    {
+        $this->reset(['disablingRuleId', 'note']);
         $this->resetValidation();
     }
 
@@ -271,6 +321,8 @@ class SecurityCenter extends Component
             ['access.document_denied', $day, 3, 'high', 'Nhiều lần bị chặn khi mở giấy tờ gốc', 'lần trong 24 giờ'],
             ['access.document_viewed', $day, 10, 'medium', 'Mở giấy tờ gốc nhiều bất thường', 'lượt trong 24 giờ'],
             ['access.rate_limited', $day, 1, 'high', 'Thao tác xem dữ liệu nhạy cảm quá nhanh (bị chặn)', 'lần trong 24 giờ'],
+            ['crm.customer_phone_viewed', $day, 30, 'medium', 'Xem số điện thoại khách hàng nhiều bất thường', 'lượt trong 24 giờ'],
+            ['crm.customer_phone_rate_limited', $day, 1, 'high', 'Xem số điện thoại khách quá nhanh (bị chặn)', 'lần trong 24 giờ'],
             ['auth.login.account_locked', $day, 1, 'high', 'Tài khoản bị tạm khóa do nhập sai mật khẩu', 'lần trong 24 giờ'],
         ];
         foreach ($rules as [$event, $since, $min, $severity, $title, $unit]) {
@@ -353,9 +405,11 @@ class SecurityCenter extends Component
             $resetRequests = NovaPasswordResetRequest::query()->with(['staff:id,name,phone', 'staffProfile:id,user_id,staff_code,nova_role,status'])->where('status', 'pending')->orderBy('id')->get();
             $resettable = NovaStaffProfile::query()->with('user:id,name')->whereIn('status', ['active', 'training', 'suspended'])->where('user_id', '!=', auth()->id())->orderBy('staff_code')->get();
         }
+        $denyRules = $this->tab === 'deny' ? \App\Models\NovaDenyRule::query()->with(['subjectUser:id,name', 'listing:id,code', 'creator:id,name', 'disabler:id,name'])->orderByRaw('disabled_at is null desc')->orderByDesc('id')->limit(60)->get() : collect();
+        $denyStaff = $this->tab === 'deny' ? NovaStaffProfile::query()->with('user:id,name')->where('nova_role', '!=', 'admin')->whereIn('status', ['active', 'training'])->orderBy('staff_code')->get() : collect();
         $resetTarget = $this->resetStaffId ? NovaStaffProfile::query()->with('user:id,name')->where('user_id', $this->resetStaffId)->first() : null;
 
-        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions', 'resetRequests', 'resettable', 'resetTarget', 'demo'))
+        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions', 'resetRequests', 'resettable', 'resetTarget', 'demo', 'denyRules', 'denyStaff'))
             ->layout('components.layouts.nova', ['title' => 'Trung tâm bảo mật']);
     }
 }

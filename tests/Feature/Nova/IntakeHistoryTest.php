@@ -71,4 +71,18 @@ class IntakeHistoryTest extends TestCase
 
         $this->assertSame(1, NovaValuation::query()->where('listing_id', $workflow->listing_id)->where('valuation_type', 'asking')->count());
     }
+
+    public function test_blank_owner_contact_from_a_locked_edit_keeps_the_stored_values(): void
+    {
+        $lead = $this->staff('team_lead_ctv');
+        $service = app(NovaListingWorkflowService::class);
+        $workflow = $service->createIntake($lead, $this->form());
+        $workflow->forceFill(['status' => 'needs_information'])->save();
+
+        $service->updateIntake($lead, $workflow->id, $this->form(['owner_name' => '', 'owner_phone' => '']));
+
+        $workflow->refresh();
+        $this->assertSame('Chủ nhà', $workflow->owner_name);
+        $this->assertSame('0912345678', $workflow->owner_phone);
+    }
 }

@@ -34,7 +34,7 @@
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
-            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập', 'resets' => 'Yêu cầu mật khẩu'.($stats['resets'] ? ' ('.$stats['resets'].')' : '')] + ($demo->enabled() ? ['policy' => 'Chính sách (Demo)'] : []) as $key => $label)
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập', 'resets' => 'Yêu cầu mật khẩu'.($stats['resets'] ? ' ('.$stats['resets'].')' : ''), 'deny' => 'Quy tắc chặn'] + ($demo->enabled() ? ['policy' => 'Chính sách (Demo)'] : []) as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
             @endforeach
         </div>
@@ -48,7 +48,52 @@
             </div>
         @endif
 
-        @if($tab === 'policy')
+        @if($tab === 'deny')
+            <div class="space-y-5 p-4 sm:p-5">
+                <p class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">Quy tắc chặn luôn thắng quyền đã được duyệt. Mỗi quy tắc nhắm một người hoặc một vai trò, một loại dữ liệu, có thể giới hạn một sản phẩm và thời hạn. Không áp dụng được cho Admin. Gỡ quy tắc không xóa lịch sử.</p>
+                <form wire:submit="createDenyRule" class="grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <label class="text-xs font-medium text-slate-600">Chặn theo
+                        <select wire:model.live="denyType" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm"><option value="user">Một nhân sự</option><option value="role">Cả một vai trò</option></select></label>
+                    @if($denyType === 'user')
+                        <label class="text-xs font-medium text-slate-600">Nhân sự
+                            <select wire:model="denyUserId" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm"><option value="">Chọn nhân sự…</option>@foreach($denyStaff as $s)<option value="{{ $s->user_id }}">{{ $s->staff_code }} · {{ $s->user?->name }}</option>@endforeach</select>@error('denyUser')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    @else
+                        <label class="text-xs font-medium text-slate-600">Vai trò
+                            <select wire:model="denyRole" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm"><option value="">Chọn vai trò…</option>@foreach(\App\Services\NovaDenyRuleService::ROLES as $r)<option value="{{ $r }}">{{ $r }}</option>@endforeach</select>@error('denyRole')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    @endif
+                    <label class="text-xs font-medium text-slate-600">Dữ liệu bị chặn
+                        <select wire:model="denyPermission" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaDenyRuleService::PERMISSIONS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>@error('denyPermission')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    <label class="text-xs font-medium text-slate-600">Mã sản phẩm (để trống = mọi sản phẩm)
+                        <input wire:model="denyListing" maxlength="40" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm" placeholder="VD: NOVA-261201-AB12C">@error('denyListing')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    <label class="text-xs font-medium text-slate-600">Thời hạn
+                        <select wire:model="denyDays" class="mt-1 min-h-11 w-full rounded-xl border-slate-300 text-sm">@foreach(\App\Services\NovaDenyRuleService::DURATIONS as $d => $l)<option value="{{ $d }}">{{ $l }}</option>@endforeach</select>@error('denyDays')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    <label class="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-3">Lý do (hiển thị cho người bị chặn)
+                        <textarea wire:model="denyReason" rows="2" class="mt-1 w-full rounded-xl border-slate-300 text-sm" placeholder="Ví dụ: đang điều tra nghi lộ thông tin chủ nhà"></textarea>@error('denyReason')<span class="text-xs text-red-600">{{ $message }}</span>@enderror</label>
+                    <div class="sm:col-span-2 lg:col-span-3"><button class="min-h-11 rounded-xl bg-red-700 px-5 py-2 text-sm font-semibold text-white" wire:loading.attr="disabled" wire:target="createDenyRule">Đặt quy tắc chặn</button></div>
+                </form>
+                @if($denyRules->isEmpty())
+                    <p class="py-6 text-center text-sm text-slate-500">Chưa có quy tắc chặn nào.</p>
+                @else
+                    <ul class="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+                        @foreach($denyRules as $rule)
+                            @php($live = $rule->isInForce())
+                            <li class="space-y-2 p-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="min-w-0"><p class="font-semibold text-slate-900">{{ $rule->subject_type === 'user' ? ($rule->subjectUser?->name ?? 'Nhân sự đã xóa') : 'Vai trò '.$rule->subject_role }} <span class="font-normal text-slate-600">· {{ \App\Services\NovaDenyRuleService::PERMISSIONS[$rule->permission] ?? $rule->permission }} · {{ $rule->listing?->code ?? 'mọi sản phẩm' }}</span></p>
+                                        <p class="mt-1 text-sm text-slate-600">{{ $rule->reason }}</p>
+                                        <p class="mt-1 text-xs text-slate-500">Tạo bởi {{ $rule->creator?->name ?? 'Admin đã xóa' }} lúc {{ $rule->created_at->format('d/m/Y H:i') }}{{ $rule->expires_at ? ' · hết hạn '.$rule->expires_at->format('d/m/Y H:i') : ' · không giới hạn' }}@if($rule->disabled_at) · đã gỡ bởi {{ $rule->disabler?->name ?? 'Admin đã xóa' }} lúc {{ $rule->disabled_at->format('d/m/Y H:i') }}: {{ $rule->disabled_reason }}@endif</p></div>
+                                    <div class="flex items-center gap-2"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $live ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-600' }}">{{ $live ? 'Đang chặn' : ($rule->disabled_at ? 'Đã gỡ' : 'Hết hạn') }}</span>@if($live)<button type="button" wire:click="startDisableRule({{ $rule->id }})" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Gỡ quy tắc</button>@endif</div>
+                                </div>
+                                @if($disablingRuleId === $rule->id)
+                                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><label class="block text-sm font-medium text-slate-800">Lý do gỡ<textarea wire:model="note" rows="2" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"></textarea></label>
+                                    <div class="mt-2 flex gap-2"><button type="button" wire:click="confirmDisableRule" class="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Xác nhận gỡ</button><button type="button" wire:click="cancelDisableRule" class="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Hủy</button></div></div>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @elseif($tab === 'policy')
             <div class="space-y-4 p-4 sm:p-5">
                 <p class="rounded-xl border border-dashed border-amber-400 bg-amber-50/70 p-3 text-sm leading-6 text-amber-950"><span class="mr-1 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">DEMO</span>Bộ quy tắc giả lập phiên bản <b>{{ $demo->version() }}</b>. Mọi quyết định cho/chặn đều ghi phiên bản này vào nhật ký. Cần thay bằng quy tắc được duyệt trước khi chạy thật; cấu hình ở <code>config/nova_demo.php</code>.</p>
                 <div><h3 class="font-semibold text-slate-900">Quy tắc CHẶN (ưu tiên hơn mọi quyền được duyệt, Admin được miễn)</h3>

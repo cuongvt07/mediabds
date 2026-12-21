@@ -34,7 +34,14 @@ class NovaDemoRules
      */
     public function deny(User $actor, RealEstateListing $listing, string $action): ?array
     {
-        if (! $this->enabled() || $actor->hasNovaRole(['admin'])) return null;
+        if ($actor->hasNovaRole(['admin'])) return null;
+
+        // Admin-managed rules (stored in the database) apply whether or not the demo rule set is switched on.
+        if (in_array($action, ['contact.view', 'document.view'], true) && $rule = app(NovaDenyRuleService::class)->match($actor, $listing, $action)) {
+            return ['rule' => 'R' . $rule->id . '-deny-rule', 'message' => 'Quyền này đang bị Admin chặn (' . $rule->reason . '). Liên hệ Admin nếu cần xem lại.'];
+        }
+
+        if (! $this->enabled()) return null;
 
         $limit = (float) config('nova_demo.deny.high_value_vnd');
         if (self::priceInVnd((float) $listing->price, $listing->price_unit) >= $limit) {

@@ -22,6 +22,8 @@ class CustomerDesk extends Component
     public bool $showAppointmentForm = false;
     public ?int $selectedNeedId = null;
     public ?int $profileNeedId = null;
+    /** @var list<int> Customers whose phone the user chose to show in this page session (each choice is audited). */
+    public array $revealedPhones = [];
     public ?int $appointmentNeedId = null;
     public string $appointmentAt = '';
     public string $appointmentType = 'call';
@@ -68,6 +70,23 @@ class CustomerDesk extends Component
         abort_unless(in_array($tab, ['needs', 'matches', 'care', 'profile'], true), 422);
         $this->activeTab = $tab;
         $this->successMessage = '';
+    }
+
+    /** Customer phones are masked by default; showing one is a deliberate, rate-limited, audited step. */
+    public function revealPhone(int $customerId): void
+    {
+        $this->authorizeDesk();
+        $customer = \App\Models\Customer::query()->findOrFail($customerId);
+        abort_unless(app(NovaCrmService::class)->customerVisible(auth()->user(), $customer), 403);
+        if (in_array($customerId, $this->revealedPhones, true)) return;
+        $key = 'nova-customer-phone:' . auth()->id();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 30)) {
+            $this->auditCustomerRead('crm.customer_phone_rate_limited', \App\Models\Customer::class, $customer->id, ['customer_id' => $customer->id]);
+            abort(429, 'Bạn đang xem số điện thoại quá nhanh. Vui lòng chờ một phút.');
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 60);
+        $this->auditCustomerRead('crm.customer_phone_viewed', \App\Models\Customer::class, $customer->id, ['customer_code' => $customer->code]);
+        $this->revealedPhones[] = $customerId;
     }
 
     public function openProfile(int $needId): void

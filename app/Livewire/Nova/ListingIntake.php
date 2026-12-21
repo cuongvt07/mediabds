@@ -30,6 +30,8 @@ class ListingIntake extends Component
     public ?int $duplicateOf = null;
     public ?int $activeWorkflowId = null;
     public ?int $editingWorkflowId = null;
+    /** True when a manager edits someone else's intake: owner name/phone stay hidden and are kept unless retyped. */
+    public bool $contactLocked = false;
     public string $actionError = '';
     public string $successMessage = '';
     public int $step = 1;
@@ -120,7 +122,7 @@ class ListingIntake extends Component
         $draft = $this->currentDraft();
         abort_unless($draft, 404);
         $this->resetValidation();
-        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId']);
+        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId', 'contactLocked']);
         $this->resetForm();
         $this->form = array_merge($this->form, $this->draftableForm((array) $draft->payload));
         $this->step = max(1, min(4, (int) $draft->step));
@@ -175,7 +177,7 @@ class ListingIntake extends Component
     {
         $this->authorizeIntake();
         $this->resetValidation();
-        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId', 'draftMessage']);
+        $this->reset(['duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'media', 'actionError', 'editingWorkflowId', 'contactLocked', 'draftMessage']);
         $this->step = 1;
         $this->maxStep = 1;
         $this->showForm = true;
@@ -189,6 +191,7 @@ class ListingIntake extends Component
         abort_unless($this->canEditWorkflow($workflow), 403);
 
         $listing = $workflow->listing;
+        $this->contactLocked = ! app(\App\Services\NovaAccessService::class)->hasDirectContactAccess(auth()->user(), $workflow);
         $this->form = [
             'title' => $listing->title,
             'transaction_type' => $listing->type,
@@ -210,8 +213,8 @@ class ListingIntake extends Component
             'price_unit' => $listing->price_unit,
             'legal_status' => $workflow->legal_status,
             'legal_notes' => $workflow->legal_notes ?? '',
-            'owner_name' => $workflow->owner_name,
-            'owner_phone' => $workflow->owner_phone,
+            'owner_name' => $this->contactLocked ? '' : $workflow->owner_name,
+            'owner_phone' => $this->contactLocked ? '' : $workflow->owner_phone,
             'description' => $listing->description ?? '',
             'video_link' => $listing->youtube_link ?? '',
             'source_user_id' => $workflow->source_user_id,
@@ -393,8 +396,8 @@ class ListingIntake extends Component
             'form.land_type' => ['nullable', 'string', 'max:80'],
             'form.legal_status' => ['required', 'in:Đã có sổ,Đang hoàn thiện,Chưa rõ,Khác'],
             'form.legal_notes' => ['nullable', 'string', 'max:2000'],
-            'form.owner_name' => ['required', 'string', 'max:255'],
-            'form.owner_phone' => ['required', 'string', 'max:32'],
+            'form.owner_name' => [$this->contactLocked ? 'nullable' : 'required', 'string', 'max:255'],
+            'form.owner_phone' => [$this->contactLocked ? 'nullable' : 'required', 'string', 'max:32'],
             'form.description' => ['nullable', 'string', 'max:10000'],
             'form.video_link' => ['nullable', 'url', 'max:2048'],
             'form.supplement_note' => [$this->editingWorkflowId ? 'required' : 'nullable', 'string', 'min:5', 'max:1000'],
@@ -670,7 +673,7 @@ class ListingIntake extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'editingWorkflowId']);
+        $this->reset(['media', 'duplicateCandidates', 'duplicatesConfirmed', 'duplicatesChecked', 'editingWorkflowId', 'contactLocked']);
         $this->step = 1;
         $this->maxStep = 1;
         $this->form = [

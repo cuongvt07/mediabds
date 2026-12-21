@@ -146,8 +146,9 @@ class NovaListingWorkflowService
                 'usable_area' => $data['usable_area'] ?: null,
                 'legal_status' => $data['legal_status'],
                 'legal_notes' => trim($data['legal_notes'] ?? '') ?: null,
-                'owner_name' => trim($data['owner_name']),
-                'owner_phone' => trim($data['owner_phone']),
+                // A manager without access to the owner's contact leaves these blank; the stored values are then kept.
+                'owner_name' => trim((string) ($data['owner_name'] ?? '')) ?: $workflow->owner_name,
+                'owner_phone' => trim((string) ($data['owner_phone'] ?? '')) ?: $workflow->owner_phone,
                 'media_paths' => array_values(array_merge($workflow->media_paths ?? [], $mediaPaths)),
             ])->save();
 
