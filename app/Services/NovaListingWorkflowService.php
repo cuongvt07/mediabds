@@ -113,9 +113,8 @@ class NovaListingWorkflowService
                 throw new AuthorizationException('Chỉ người phụ trách hoặc quản lý được cập nhật hồ sơ đang cần bổ sung.');
             }
 
-            $sourceUserId = (int) ($data['source_user_id'] ?: $actor->id);
+            // Who found the source and when it first arrived are fixed facts: a resubmission never rewrites them.
             $ownerUserId = (int) ($data['owner_user_id'] ?: $actor->id);
-            $this->assertInActorScope($actor, $sourceUserId);
             $this->assertInActorScope($actor, $ownerUserId);
             $listing = $workflow->listing()->lockForUpdate()->firstOrFail();
 
@@ -139,10 +138,8 @@ class NovaListingWorkflowService
             ])->save();
 
             $workflow->forceFill([
-                'source_user_id' => $sourceUserId,
                 'owner_user_id' => $ownerUserId,
                 'status' => 'new_submitted',
-                'submitted_at' => now(),
                 'precise_address' => trim($data['precise_address']),
                 'land_type' => $data['land_type'] ?: null,
                 'construction_area' => $data['construction_area'] ?: null,
@@ -156,17 +153,18 @@ class NovaListingWorkflowService
 
             $this->syncApartment($listing->id, $data);
 
-            NovaValuation::query()->updateOrCreate(
-                ['listing_id' => $listing->id, 'valuation_type' => 'asking', 'status' => 'recorded'],
-                [
-                    'amount' => $this->priceInVnd((float) $data['asking_price'], $data['price_unit']),
-                    'currency' => 'VND',
-                    'created_by_user_id' => $actor->id,
-                    'effective_date' => today(),
+            // Asking-price history is append-only: a changed price closes the old row and adds a new one.
+            $askingAmount = $this->priceInVnd((float) $data['asking_price'], $data['price_unit']);
+            $currentAsking = NovaValuation::query()->where('listing_id', $listing->id)->where('valuation_type', 'asking')->where('status', 'recorded')->latest('id')->first();
+            if (! $currentAsking || abs((float) $currentAsking->amount - $askingAmount) > 0.5) {
+                if ($currentAsking) NovaValuation::query()->where('listing_id', $listing->id)->where('valuation_type', 'asking')->where('status', 'recorded')->update(['status' => 'superseded']);
+                NovaValuation::query()->create([
+                    'listing_id' => $listing->id, 'valuation_type' => 'asking', 'status' => 'recorded', 'amount' => $askingAmount, 'currency' => 'VND',
+                    'created_by_user_id' => $actor->id, 'effective_date' => today(),
                     'source' => 'Giá chào do nhân sự khai báo',
                     'rationale' => 'Cập nhật theo lần bổ sung hồ sơ; không dùng làm giá cuối được duyệt.',
-                ]
-            );
+                ]);
+            }
 
             $this->audit($actor, 'listing.information_resubmitted', $workflow, ['status' => 'needs_information'], [
                 'status' => $workflow->status,

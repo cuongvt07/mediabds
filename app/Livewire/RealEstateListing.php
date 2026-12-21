@@ -929,6 +929,11 @@ class RealEstateListing extends Component
         }
 
         $listing = ListingModel::find($id);
+        // A product that entered the NOVA workflow keeps its history: it cannot be deleted from the legacy screen.
+        if ($listing && \App\Models\NovaListingWorkflow::query()->where('listing_id', $listing->id)->exists()) {
+            $this->dispatch('toast', ['message' => 'Sản phẩm này đã có hồ sơ NOVA (nguồn, định giá, lịch sử) nên không thể xóa. Hãy chuyển trạng thái thay vì xóa.', 'type' => 'error']);
+            return;
+        }
         if ($listing) {
             $listing->delete();
             $this->refreshCacheVersion();
