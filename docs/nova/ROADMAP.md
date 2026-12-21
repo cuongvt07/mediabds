@@ -511,3 +511,19 @@ Requested for the preview server only ("cứ đặt fake đi, đang demo thôi")
 
 - Bộ test nằm ở `tests/Feature/Nova` (quy tắc demo, quên/đặt lại mật khẩu, buộc đổi mật khẩu), dùng chung `tests/Concerns/BuildsNovaData.php`.
 - PHP của máy dev chưa có `pdo_sqlite` nên dùng MySQL riêng: `CREATE DATABASE nova_test;` rồi chạy `php vendor/bin/phpunit -c phpunit.mysql.xml tests/Feature/Nova`. Test dùng `RefreshDatabase` trên `nova_test`, không đụng DB `laravel` hay `nova_demo`.
+
+## Đối chiếu spec Access Control (c1–c8) — đợt siết bảo mật
+
+Đã làm theo kết quả đối chiếu tài liệu ChatGPT với code:
+
+- **Khóa tài khoản lưu DB:** 10 lần sai mật khẩu trên một tài khoản (bất kể IP) → khóa 15 phút, ghi `auth.login.account_locked`; đăng nhập đúng sau khi hết khóa hoặc Admin đặt lại mật khẩu thì mở lại. (Throttle 5 lần/phút theo mã + IP vẫn giữ.)
+- **Đình chỉ / ngừng hợp tác:** xóa toàn bộ phiên đăng nhập của người đó ngay (không chờ lần kiểm tra kế tiếp).
+- **Giới hạn tốc độ** 20 lượt/phút khi xem thông tin chủ nhà hoặc mở giấy tờ gốc; vượt ngưỡng ghi `access.rate_limited` và vào cảnh báo.
+- **Nhật ký kiểm toán bất biến ở tầng ứng dụng** (model chặn sửa/xóa). Chưa có trigger ở tầng MySQL.
+- **Hết hạn quyền xem thông tin:** lệnh `nova:expire-access-grants` (5 phút/lần, cần `schedule:run`) ghi `access.expired` một lần và thông báo cho người xin.
+- **Cảnh báo mới:** chặn mở giấy tờ gốc, mở giấy tờ nhiều bất thường, bị giới hạn tốc độ, tài khoản bị khóa.
+- **Trung tâm bảo mật:** thêm thẻ nhân sự đang hoạt động / phiên đang mở / cảnh báo mức cao / tài khoản bị khóa; nút "Thu hồi mọi phiên của người này" (bắt buộc lý do, có audit và thông báo).
+- **Nhật ký kiểm toán:** bộ lọc "Kết quả" (bị chặn/thất bại vs bình thường) và xuất CSV (Admin, tối đa 5.000 dòng, không kèm dữ liệu trước/sau, chống công thức Excel, có ghi log `audit.exported`).
+- **Toàn vẹn dữ liệu nguồn hàng:** bổ sung hồ sơ không còn ghi đè người lấy nguồn và thời điểm nộp đầu tiên; giá chào đổi thì đóng dòng cũ (`superseded`) và thêm dòng mới; tin đã có hồ sơ NOVA không xóa được từ màn hình tin đăng cũ.
+
+Chưa làm (cần quyết định nghiệp vụ hoặc quá lớn): kho sản phẩm theo phạm vi giao/nhóm (hiện mọi nhân sự thấy toàn kho), tách quyền "xem giấy tờ gốc" khỏi quyền xem liên hệ, che số điện thoại khách hàng CRM, bảng DENY trong DB + giao diện, ma trận quyền và phiên bản chính sách, tách Admin vận hành/bảo mật/tối cao và duyệt hai cấp, thực thể "đợt chào bán", nhiều nguồn cho một sản phẩm và quy trình tranh chấp nguồn, bảng đánh số mã nguyên tử, trung tâm kiểm thử bảo mật trên giao diện.
