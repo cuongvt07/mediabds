@@ -26,7 +26,7 @@
     <section class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Hồ sơ cá nhân">
-                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập', 'sessions' => 'Phiên đăng nhập', 'password' => 'Đổi mật khẩu'] as $key => $label)
+                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập', 'sessions' => 'Phiên đăng nhập', 'password' => 'Đổi mật khẩu'] + ($demoEnabled ? ['kpi' => 'KPI & hoa hồng (Demo)'] : []) as $key => $label)
                     <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</button>
                 @endforeach
             </div>
@@ -48,6 +48,22 @@
                         </ol>
                         <p class="mt-3 text-xs text-slate-500">Hiển thị 25 thao tác gần nhất của riêng bạn.</p>
                     @endif
+                @elseif($tab === 'kpi' && $kpi)
+                    <div class="space-y-4">
+                        <p class="rounded-xl border border-dashed border-amber-400 bg-amber-50/70 p-3 text-xs leading-5 text-amber-950"><span class="mr-1 rounded-full bg-amber-200 px-2 py-0.5 font-bold">DEMO</span>Chỉ tiêu và tỷ lệ chia dưới đây là số giả lập để xem trước giao diện, chưa phải quy tắc đã duyệt. Đây là ước tính chỉ để xem, không phải số tiền được chi trả.</p>
+                        @if($kpi['target'] > 0)
+                            @php($pct = min(100, (int) round($kpi['value'] / $kpi['target'] * 100)))
+                            <div class="rounded-xl bg-slate-50 p-4"><div class="flex items-baseline justify-between"><p class="text-sm font-semibold text-slate-900">{{ $kpi['metric'] }}</p><p class="text-sm text-slate-600"><b class="text-lg text-[#0f3d2e]">{{ $kpi['value'] }}</b> / {{ $kpi['target'] }} ({{ $pct }}%)</p></div><div class="mt-2 h-3 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ $kpi['metric'] }}"><div class="h-full rounded-full bg-gradient-to-r from-[#0f6b45] to-[#C9A227]" style="width: {{ $pct }}%"></div></div></div>
+                        @else
+                            <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Vai trò này chưa có chỉ tiêu KPI trong bộ số demo.</p>
+                        @endif
+                        <div class="grid grid-cols-2 gap-3"><div class="rounded-xl bg-emerald-50 p-4"><p class="text-xs text-emerald-900">Hoa hồng ước tính tháng này</p><p class="mt-1 text-xl font-bold text-emerald-900">{{ number_format($kpi['month_total'], 0, ',', '.') }} đ</p></div><div class="rounded-xl bg-sky-50 p-4"><p class="text-xs text-sky-900">Tổng ước tính (30 giao dịch gần nhất)</p><p class="mt-1 text-xl font-bold text-sky-900">{{ number_format($kpi['all_total'], 0, ',', '.') }} đ</p></div></div>
+                        @if($kpi['rows']->isEmpty())
+                            <p class="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">Chưa có giao dịch nào gắn với bạn.</p>
+                        @else
+                            <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200">@foreach($kpi['rows'] as $row)<li class="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><p class="text-sm font-semibold text-slate-900">{{ $row['code'] }} · {{ $row['title'] }}</p><p class="text-xs text-slate-500">{{ $row['roles'] ?: 'Không có vai trò hưởng trong bộ số demo' }} · giá bán {{ number_format($row['price'], 0, ',', '.') }} đ @if($row['sold_at']) · {{ $row['sold_at']->format('d/m/Y') }}@endif</p></div><p class="shrink-0 text-sm font-bold text-[#0f3d2e]">{{ number_format($row['amount'], 0, ',', '.') }} đ</p></li>@endforeach</ul>
+                        @endif
+                    </div>
                 @elseif($tab === 'password')
                     <form wire:submit="changePassword" class="max-w-md space-y-4">
                         <div><h3 class="text-sm font-semibold text-slate-800">Đổi mật khẩu</h3><p class="mt-1 text-xs text-slate-500">Sau khi đổi, các thiết bị khác sẽ bị đăng xuất; thiết bị này vẫn giữ đăng nhập.</p></div>

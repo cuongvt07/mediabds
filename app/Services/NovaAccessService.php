@@ -68,6 +68,11 @@ class NovaAccessService
         if (! array_key_exists($purpose, self::PURPOSES)) {
             throw ValidationException::withMessages(['accessForm.purpose' => 'Mục đích sử dụng không hợp lệ.']);
         }
+        $listingForPolicy = RealEstateListing::query()->novaInventory()->whereKey($listingId)->first();
+        if ($listingForPolicy && ($deny = app(NovaDemoRules::class)->deny($actor, $listingForPolicy, 'contact.request'))) {
+            $this->auditSubject($actor, 'access.contact_denied', $listingForPolicy, ['listing_code' => $listingForPolicy->code, 'rule' => $deny['rule'], 'policy' => app(NovaDemoRules::class)->version(), 'stage' => 'request'], $deny['message']);
+            throw ValidationException::withMessages(['accessRequest' => $deny['message']]);
+        }
         $reason = trim($reason);
         if (mb_strlen($reason) < 10) {
             throw ValidationException::withMessages(['accessForm.reason' => 'Vui lòng nêu lý do cụ thể (ít nhất 10 ký tự).']);
@@ -186,6 +191,10 @@ class NovaAccessService
         $this->assertStaff($actor);
         $listing = RealEstateListing::query()->novaInventory()->whereKey($listingId)->firstOrFail();
         $workflow = NovaListingWorkflow::query()->where('listing_id', $listing->id)->firstOrFail();
+        if ($deny = app(NovaDemoRules::class)->deny($actor, $listing, 'contact.view')) {
+            $this->auditSubject($actor, 'access.contact_denied', $listing, ['listing_code' => $listing->code, 'rule' => $deny['rule'], 'policy' => app(NovaDemoRules::class)->version()], $deny['message']);
+            throw new AuthorizationException($deny['message']);
+        }
         $grant = $this->hasDirectContactAccess($actor, $workflow) ? null : $this->activeGrant($actor, $listing->id);
         if (! $this->hasDirectContactAccess($actor, $workflow) && ! $grant) {
             $this->auditSubject($actor, 'access.contact_denied', $listing, ['listing_code' => $listing->code], 'Không có quyền xem thông tin liên hệ.');
@@ -193,8 +202,15 @@ class NovaAccessService
         }
         $this->auditSubject($actor, 'access.contact_viewed', $listing, [
             'listing_code' => $listing->code, 'via' => $grant ? 'grant' : 'direct', 'grant_id' => $grant?->id,
-        ], null);
+        ] + (app(NovaDemoRules::class)->enabled() ? ['policy' => app(NovaDemoRules::class)->version()] : []), null);
         return ['name' => $workflow->owner_name, 'phone' => $workflow->owner_phone, 'expires_at' => $grant?->expires_at];
+    }
+
+    /** PDF originals attached at intake. Paths never leave the server; screens only see the index in this list. @return list<string> */
+    public static function documentPaths(?NovaListingWorkflow $workflow): array
+    {
+        $paths = (array) ($workflow?->getAttribute('media_paths') ?? []);
+        return array_values(array_filter($paths, fn ($p) => is_string($p) && str_starts_with($p, 'nova/intakes/') && ! str_contains($p, '..') && strtolower(pathinfo($p, PATHINFO_EXTENSION)) === 'pdf'));
     }
 
     public static function maskPhone(?string $phone): string

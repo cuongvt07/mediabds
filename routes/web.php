@@ -52,6 +52,10 @@ Route::get('/nova/reports', \App\Livewire\Nova\OperationsReport::class)
 Route::get('/nova/audit', \App\Livewire\Nova\AuditDesk::class)
     ->middleware(['auth', 'nova.staff', 'can:nova.admin'])
     ->name('nova.audit');
+Route::get('/nova/documents/{listing}/{index}', [\App\Http\Controllers\Nova\DocumentController::class, 'show'])
+    ->whereNumber(['listing', 'index'])
+    ->middleware(['auth', 'nova.staff', 'can:nova.access'])
+    ->name('nova.document');
 Route::get('/nova/profile', \App\Livewire\Nova\ProfileDesk::class)
     ->middleware(['auth', 'nova.staff', 'can:nova.access'])
     ->name('nova.profile');

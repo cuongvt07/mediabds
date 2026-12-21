@@ -496,3 +496,13 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - New audit events: `staff.password_reset.admin`, `staff.password_reset_request.dismissed`, `auth.password_reset_requested`.
 - Login page now fits short laptop screens (the feature list collapses) and centres its content.
 - Not built: self-service reset by email/SMS/OTP (needs a verified channel), request expiry/escalation.
+
+## Demo rules: commission estimate, KPI, DENY policy, original documents (2026-12-23)
+
+Requested for the preview server only ("cứ đặt fake đi, đang demo thôi"). The approved rules still do not exist, so everything below is **made-up, clearly labelled DEMO, and switched off unless `NOVA_DEMO_RULES=true`** (the demo server sets it; `.env.example` keeps it `false`). All numbers live in `config/nova_demo.php`; `app/Services/NovaDemoRules.php` is the only code that reads them. Before go-live replace the numbers with approved rules or delete both files and the call sites.
+
+- **Commission estimate (read-only):** Sổ giao dịch shows a DEMO banner with the estimated total (2% of sale price) and, per sale, a fake split (source 35 / seller 35 / team lead 5 / expert 5 / company 20, total 100). It never writes to the register, never changes legacy amounts and has no payout.
+- **KPI & hoa hồng (Demo):** new Hồ sơ cá nhân tab with a monthly target bar (fake targets by role) and the person's own estimated share on sales they sourced or closed.
+- **DENY rules (override any grant, Admin exempt):** D1 products priced ≥ 30 tỷ — only Admin sees contact/original papers and others cannot even request access; D2 22:00–06:00 — no contact/original-paper viewing for non-admins. Denials are audited with rule id and `policy` version (`demo-1.0`, also stamped on `access.contact_viewed`); Trung tâm bảo mật → "Chính sách (Demo)" lists the rules read-only.
+- **Original documents:** PDFs attached at intake can be opened from Kho bất động sản → Pháp lý by Admin, the source/owner or someone with an approved grant (same gate as owner contact, plus DENY). Served inline through `/nova/documents/{listing}/{index}` (storage path never exposed, no-store, nosniff); each open or refusal is audited (`access.document_viewed` / `access.document_denied`). Images and videos are not treated as originals.
+- Still unresolved for production: the real commission split (shares total 99%), role mapping, the real DENY policy, policy versioning workflow, who may see which document.

@@ -23,7 +23,7 @@
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Nhóm yêu cầu truy cập">
-            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập', 'resets' => 'Yêu cầu mật khẩu'.($stats['resets'] ? ' ('.$stats['resets'].')' : '')] as $key => $label)
+            @foreach(['pending' => 'Chờ duyệt', 'active' => 'Đang hiệu lực', 'history' => 'Lịch sử', 'alerts' => 'Cảnh báo'.($stats['alerts'] ? ' ('.$stats['alerts'].')' : ''), 'sessions' => 'Phiên đăng nhập', 'resets' => 'Yêu cầu mật khẩu'.($stats['resets'] ? ' ('.$stats['resets'].')' : '')] + ($demo->enabled() ? ['policy' => 'Chính sách (Demo)'] : []) as $key => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}@if($key === 'pending' && $stats['pending'] > 0) <span class="ml-1 rounded-full bg-amber-400 px-2 py-0.5 text-xs text-slate-900">{{ $stats['pending'] }}</span>@endif</button>
             @endforeach
         </div>
@@ -37,7 +37,18 @@
             </div>
         @endif
 
-        @if($tab === 'resets')
+        @if($tab === 'policy')
+            <div class="space-y-4 p-4 sm:p-5">
+                <p class="rounded-xl border border-dashed border-amber-400 bg-amber-50/70 p-3 text-sm leading-6 text-amber-950"><span class="mr-1 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">DEMO</span>Bộ quy tắc giả lập phiên bản <b>{{ $demo->version() }}</b>. Mọi quyết định cho/chặn đều ghi phiên bản này vào nhật ký. Cần thay bằng quy tắc được duyệt trước khi chạy thật; cấu hình ở <code>config/nova_demo.php</code>.</p>
+                <div><h3 class="font-semibold text-slate-900">Quy tắc CHẶN (ưu tiên hơn mọi quyền được duyệt, Admin được miễn)</h3>
+                    <ul class="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
+                        <li class="p-3"><b>D1 · Sản phẩm giá trị cao:</b> giá từ {{ number_format(config('nova_demo.deny.high_value_vnd') / 1000000000, 0) }} tỷ trở lên, chỉ Admin được xem thông tin chủ nhà và giấy tờ gốc; nhân sự khác không thể xin quyền.</li>
+                        <li class="p-3"><b>D2 · Ngoài giờ làm việc:</b> từ {{ sprintf('%02d', config('nova_demo.deny.quiet_hours.start')) }}:00 đến {{ sprintf('%02d', config('nova_demo.deny.quiet_hours.end')) }}:00, nhân sự không được xem thông tin chủ nhà hay giấy tờ gốc dù đã được duyệt.</li>
+                    </ul></div>
+                <div><h3 class="font-semibold text-slate-900">Giấy tờ gốc</h3><p class="mt-1 text-sm text-slate-600">PDF đính kèm lúc nhập nguồn chỉ mở được khi bạn có quyền xem thông tin chủ nhà của sản phẩm đó (Admin, người lấy nguồn hoặc quyền đã được duyệt) và không vướng quy tắc chặn. Mỗi lần mở hoặc bị từ chối đều được ghi nhật ký.</p></div>
+                <div><h3 class="font-semibold text-slate-900">Hoa hồng và KPI giả lập</h3><p class="mt-1 text-sm text-slate-600">Hoa hồng {{ rtrim(rtrim(number_format(config('nova_demo.commission.rate_of_price') * 100, 2), '0'), '.') }}% giá bán, chia: {{ collect(config('nova_demo.commission.split'))->map(fn ($p, $k) => \App\Services\NovaDemoRules::SPLIT_LABELS[$k].' '.$p.'%')->implode(' · ') }}. Chỉ ước tính để xem, không chi trả.</p></div>
+            </div>
+        @elseif($tab === 'resets')
             <div class="divide-y divide-slate-100">
                 @forelse($resetRequests as $req)
                     <article wire:key="reset-{{ $req->id }}" class="space-y-3 p-4 sm:p-5">

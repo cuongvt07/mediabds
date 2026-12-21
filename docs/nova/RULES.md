@@ -47,3 +47,7 @@ These rules translate the design source into safe implementation constraints. Th
 - Follow the documented roadmap: inventory current state, authentication and permissions, staff/org trees, property intake and inventory, CRM and matching, valuation/AI, then work/KPI/commission and operations.
 - Keep migrations additive and reversible. Do not apply migrations to an environment until its target database is confirmed.
 - Do not put credentials or personal customer data in source, logs, sample docs, or public API responses.
+
+## Demo-only exception (2026-12-23)
+
+`config/nova_demo.php` holds invented commission, KPI and DENY numbers for the preview server. They are read-only estimates, labelled DEMO and enabled only with `NOVA_DEMO_RULES=true`. The rule above still stands for real operation: do not calculate or pay commissions from them, and keep the flag off in production.

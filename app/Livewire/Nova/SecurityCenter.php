@@ -43,7 +43,7 @@ class SecurityCenter extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions', 'resets'], true), 404);
+        abort_unless(in_array($tab, ['pending', 'active', 'history', 'alerts', 'sessions', 'resets', 'policy'], true) && ($tab !== 'policy' || app(\App\Services\NovaDemoRules::class)->enabled()), 404);
         $this->tab = $tab;
         $this->reset(['note', 'actingOn', 'message', 'error', 'actingSession', 'actingSessionUser', 'resetStaffId', 'dismissRequestId', 'identityChecked', 'tempPassword', 'tempPasswordFor']);
         $this->resetValidation();
@@ -311,7 +311,7 @@ class SecurityCenter extends Component
         $stats['alerts_acked'] = $alerts->where('acked', true)->count();
         $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listAll(session()->getId()) : collect();
         $rows = match ($this->tab) {
-            'alerts', 'sessions', 'resets' => null,
+            'alerts', 'sessions', 'resets', 'policy' => null,
             'active' => (clone $base)->activeGrant()->orderBy('expires_at')->paginate(15),
             'history' => (clone $base)->where('status', '!=', 'pending')
                 ->where(fn ($q) => $q->where('status', '!=', 'approved')->orWhereNotNull('revoked_at')->orWhere('expires_at', '<=', now()))
@@ -319,6 +319,7 @@ class SecurityCenter extends Component
             default => (clone $base)->where('status', 'pending')->orderBy('id')->paginate(15),
         };
 
+        $demo = app(\App\Services\NovaDemoRules::class);
         $resetRequests = collect();
         $resettable = collect();
         if ($this->tab === 'resets') {
@@ -327,7 +328,7 @@ class SecurityCenter extends Component
         }
         $resetTarget = $this->resetStaffId ? NovaStaffProfile::query()->with('user:id,name')->where('user_id', $this->resetStaffId)->first() : null;
 
-        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions', 'resetRequests', 'resettable', 'resetTarget'))
+        return view('livewire.nova.security-center', compact('rows', 'stats', 'alerts', 'sessions', 'resetRequests', 'resettable', 'resetTarget', 'demo'))
             ->layout('components.layouts.nova', ['title' => 'Trung tâm bảo mật']);
     }
 }

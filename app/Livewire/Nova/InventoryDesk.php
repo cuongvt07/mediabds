@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Nova;
 
+use App\Models\NovaListingWorkflow;
 use App\Models\RealEstateListing;
 use App\Models\NovaListingChangeRequest;
 use App\Models\NovaAuditLog;
@@ -285,6 +286,8 @@ class InventoryDesk extends Component
             if (! ($direct || $grant)) $this->contact = null;
         }
 
+        $documentCount = $selectedListing ? count(NovaAccessService::documentPaths(NovaListingWorkflow::query()->where('listing_id', $selectedListing->id)->first(['id', 'media_paths']))) : 0;
+
         $scope = $this->inventoryQuery();
         $stats = [
             'total' => (clone $scope)->count(),
@@ -313,7 +316,7 @@ class InventoryDesk extends Component
             ? NovaListingChangeRequest::query()->with(['listing', 'requester'])->where('status', 'pending')->latest()->get()
             : collect();
 
-        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess', 'stats', 'history'))
+        return view('livewire.nova.inventory-desk', compact('listings', 'provinces', 'selectedListing', 'selectedImages', 'pendingChanges', 'canProposeChange', 'contactAccess', 'stats', 'history', 'documentCount'))
             ->layout('components.layouts.nova', ['title' => 'Kho bất động sản']);
     }
 

@@ -59,7 +59,7 @@ class ProfileDesk extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeStaff();
-        abort_unless(in_array($tab, ['info', 'activity', 'access', 'sessions', 'password'], true), 404);
+        abort_unless(in_array($tab, ['info', 'activity', 'access', 'sessions', 'password', 'kpi'], true) && ($tab !== 'kpi' || app(\App\Services\NovaDemoRules::class)->enabled()), 404);
         $this->tab = $tab;
         $this->sessionMessage = '';
         $this->sessionError = '';
@@ -132,6 +132,38 @@ class ProfileDesk extends Component
         $this->sessionMessage = $count > 0 ? "Đã đăng xuất {$count} thiết bị khác." : 'Không có thiết bị nào khác đang đăng nhập.';
     }
 
+    /** Fake KPI and commission estimate (config/nova_demo.php). Read-only; nothing here is stored or paid. */
+    private function kpiData(\App\Services\NovaDemoRules $demo, $user, string $role): array
+    {
+        $id = (int) $user->id;
+        $monthStart = now()->startOfMonth();
+        $admittedMonth = RealEstateListing::query()->novaInventory()->whereHas('novaWorkflow', fn ($q) => $q->where('source_user_id', $id)->where('approved_at', '>=', $monthStart))->count();
+        $salesQuery = \App\Models\RealEstateListingSale::query()->with('listing:id,code,title')
+            ->whereHas('listing', fn ($l) => $l->novaInventory())
+            ->where(fn ($q) => $q->where('sold_by_user_id', $id)->orWhereHas('listing.novaWorkflow', fn ($w) => $w->where('source_user_id', $id)));
+        $closedMonth = (clone $salesQuery)->where('sold_at', '>=', $monthStart)->where('sold_by_user_id', $id)->count();
+        $sourceIds = \App\Models\NovaListingWorkflow::query()->where('source_user_id', $id)->pluck('listing_id')->all();
+
+        $rows = (clone $salesQuery)->orderByDesc('sold_at')->limit(30)->get()->map(function ($sale) use ($demo, $id, $sourceIds) {
+            $price = (float) $sale->actual_price;
+            $parts = [];
+            if (in_array((int) $sale->listing_id, $sourceIds, true)) $parts[] = ['Người lấy nguồn', $demo->sharePercent('source')];
+            if ((int) $sale->sold_by_user_id === $id) $parts[] = ['Người chốt giao dịch', $demo->sharePercent('seller')];
+            $mine = collect($parts)->sum(fn ($p) => $demo->commission($price) * $p[1] / 100);
+            return ['code' => $sale->listing?->code, 'title' => $sale->listing?->title ?: $sale->project_name, 'price' => $price, 'sold_at' => $sale->sold_at,
+                'roles' => collect($parts)->map(fn ($p) => $p[0] . ' ' . rtrim(rtrim(number_format($p[1], 2), '0'), '.') . '%')->implode(' + '), 'amount' => round($mine)];
+        });
+        $monthTotal = $rows->filter(fn ($r) => $r['sold_at'] && $r['sold_at']->gte($monthStart))->sum('amount');
+
+        $consultant = $role === 'consultant';
+        return [
+            'metric' => $consultant ? 'Giao dịch đã chốt trong tháng' : 'Sản phẩm vào kho trong tháng',
+            'value' => $consultant ? $closedMonth : $admittedMonth,
+            'target' => $demo->kpiTarget($role),
+            'rows' => $rows, 'month_total' => $monthTotal, 'all_total' => $rows->sum('amount'),
+        ];
+    }
+
     private function authorizeStaff(): void
     {
         abort_unless(auth()->user()?->hasActiveNovaProfile() && auth()->user()->hasVerifiedNovaSession(), 403);
@@ -161,10 +193,12 @@ class ProfileDesk extends Component
             ? NovaAccessRequest::query()->with('listing:id,code,title')->where('requester_id', $id)->orderByDesc('id')->limit(15)->get()
             : collect();
 
+        $demo = app(\App\Services\NovaDemoRules::class);
+        $kpi = $this->tab === 'kpi' && $demo->enabled() ? $this->kpiData($demo, $user, $profile->nova_role) : null;
         $sessions = $this->tab === 'sessions' ? app(NovaSessionService::class)->listFor($user, session()->getId()) : collect();
 
         return view('livewire.nova.profile-desk', [
-            'sessions' => $sessions,
+            'sessions' => $sessions, 'kpi' => $kpi, 'demoEnabled' => $demo->enabled(),
             'user' => $user, 'profile' => $profile, 'relationship' => $relationship, 'stats' => $stats,
             'activity' => $activity, 'grants' => $grants,
             'roleLabel' => self::ROLE_LABELS[$profile->nova_role] ?? $profile->nova_role,

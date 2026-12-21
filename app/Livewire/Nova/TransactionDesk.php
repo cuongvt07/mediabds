@@ -3,6 +3,7 @@
 namespace App\Livewire\Nova;
 
 use App\Models\RealEstateListingSale;
+use App\Services\NovaDemoRules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -113,7 +114,8 @@ class TransactionDesk extends Component
             ? $this->baseQuery()->with(['listing', 'soldBy', 'members.user'])->findOrFail($this->selectedSaleId)
             : null;
 
-        return view('livewire.nova.transaction-desk', compact('sales', 'summary', 'selectedSale'))
+        $demo = app(NovaDemoRules::class);
+        return view('livewire.nova.transaction-desk', compact('sales', 'summary', 'selectedSale', 'demo'))
             ->layout('components.layouts.nova', ['title' => 'Sổ giao dịch']);
     }
 }
