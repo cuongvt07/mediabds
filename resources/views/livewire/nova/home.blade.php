@@ -78,8 +78,8 @@
                     <label class="text-sm"><span class="sr-only">Khoảng thời gian</span><select wire:model.live="period" class="min-h-10 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm">@foreach($periods as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></label>
                 </div>
                 <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    @foreach($cards as [$label, $value, $tone, $icon, $hint])
-                        <div class="flex items-center gap-3 rounded-2xl border p-4 {{ $tone }}"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/80"><x-nova-icon :name="$icon" class="h-6 w-6"/></span><div><p class="text-3xl font-extrabold leading-none text-[#0f3d2e]">{{ str_pad((string) $value, 2, '0', STR_PAD_LEFT) }}</p><p class="mt-1 text-sm font-medium text-slate-800">{{ $label }}</p><p class="text-[11px] text-slate-500">{{ $hint }}</p></div></div>
+                    @foreach($cards as [$label, $value, $tone, $icon, $hint, $delta])
+                        <div class="flex items-center gap-3 rounded-2xl border p-4 {{ $tone }}"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/80"><x-nova-icon :name="$icon" class="h-6 w-6"/></span><div><p class="text-3xl font-extrabold leading-none text-[#0f3d2e]">{{ str_pad((string) $value, 2, '0', STR_PAD_LEFT) }}</p><p class="mt-1 text-sm font-medium text-slate-800">{{ $label }}</p><p class="text-[11px] text-slate-500">{{ $hint }}</p>@if($delta !== null)<p class="mt-0.5 text-[11px] font-semibold {{ $delta > 0 ? 'text-emerald-700' : ($delta < 0 ? 'text-rose-700' : 'text-slate-500') }}">{{ $delta > 0 ? '▲ +' . $delta : ($delta < 0 ? '▼ ' . $delta : '＝ 0') }} so với kỳ trước</p>@endif</div></div>
                     @endforeach
                 </div>
                 <div class="mt-4 rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-4">

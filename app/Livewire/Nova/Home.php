@@ -21,7 +21,7 @@ class Home extends Component
         'ctv' => 'Cộng tác viên', 'expert' => 'Chuyên gia', 'team_lead_ctv' => 'Trưởng nhóm CTV',
         'team_lead_expert' => 'Trưởng nhóm CG', 'consultant' => 'Tư vấn', 'admin' => 'Quản trị',
     ];
-    private const PERIODS = ['7' => '7 ngày qua', '30' => '30 ngày qua', '90' => '90 ngày qua'];
+    private const PERIODS = ['7' => '7 ngày qua', '30' => '30 ngày qua', '90' => '90 ngày qua', '365' => '12 tháng qua'];
     private const SHORTCUTS = [
         'ctv' => [['Nguồn của tôi', 'nova.listings', 'icon-nguon-hang'], ['Khách hàng của tôi', 'nova.customers', 'icon-crm-khach-hang'], ['Ghép khách', 'nova.matches', 'icon-ghep-khach'], ['Kho bất động sản', 'nova.inventory', 'icon-kho-bds'], ['Công việc', 'nova.tasks', 'icon-cong-viec-lich'], ['Hồ sơ cá nhân', 'nova.profile', 'icon-nhan-su']],
         'consultant' => [['Khách hàng', 'nova.customers', 'icon-crm-khach-hang'], ['Ghép khách', 'nova.matches', 'icon-ghep-khach'], ['Kho bất động sản', 'nova.inventory', 'icon-kho-bds'], ['Marketing', 'nova.marketing', 'icon-hoa-hong-tai-chinh'], ['Công việc', 'nova.tasks', 'icon-cong-viec-lich'], ['Hồ sơ cá nhân', 'nova.profile', 'icon-nhan-su']],
@@ -72,11 +72,18 @@ class Home extends Component
         $customers = fn () => Customer::query()->when(! $isAdmin, fn ($q) => $q->where('assigned_user_id', $id));
         $tasks = fn () => NovaTask::query()->when(! $isAdmin, fn ($q) => $q->where('assignee_user_id', $id))->whereIn('status', ['open', 'in_progress']);
 
+        // The previous window has the same length and ends where the current one starts.
+        $prevSince = $since->subDays($days);
+        $submittedNow = $workflows()->where('submitted_at', '>=', $since)->count();
+        $submittedPrev = $workflows()->where('submitted_at', '>=', $prevSince)->where('submitted_at', '<', $since)->count();
+        $approvedNow = $workflows()->where('approved_at', '>=', $since)->count();
+        $approvedPrev = $workflows()->where('approved_at', '>=', $prevSince)->where('approved_at', '<', $since)->count();
+
         $cards = [
-            ['Nguồn đã nộp', $workflows()->where('submitted_at', '>=', $since)->count(), 'bg-emerald-50 border-emerald-100 text-emerald-700', 'icon-nguon-hang', 'trong kỳ'],
-            ['Đã duyệt vào kho', $workflows()->where('approved_at', '>=', $since)->count(), 'bg-sky-50 border-sky-100 text-sky-700', 'icon-kho-bds', 'trong kỳ'],
-            ['Khách hàng', $customers()->count(), 'bg-amber-50 border-amber-100 text-amber-700', 'icon-crm-khach-hang', 'đang phụ trách'],
-            ['Công việc đang mở', $tasks()->count(), 'bg-violet-50 border-violet-100 text-violet-700', 'icon-cong-viec-lich', 'cần hoàn thành'],
+            ['Nguồn đã nộp', $submittedNow, 'bg-emerald-50 border-emerald-100 text-emerald-700', 'icon-nguon-hang', 'trong kỳ', $submittedNow - $submittedPrev],
+            ['Đã duyệt vào kho', $approvedNow, 'bg-sky-50 border-sky-100 text-sky-700', 'icon-kho-bds', 'trong kỳ', $approvedNow - $approvedPrev],
+            ['Khách hàng', $customers()->count(), 'bg-amber-50 border-amber-100 text-amber-700', 'icon-crm-khach-hang', 'đang phụ trách', null],
+            ['Công việc đang mở', $tasks()->count(), 'bg-violet-50 border-violet-100 text-violet-700', 'icon-cong-viec-lich', 'cần hoàn thành', null],
         ];
 
         $todo = collect([
@@ -89,7 +96,7 @@ class Home extends Component
         ])->filter(fn ($row) => $row[1] > 0)->values();
 
         // Chart buckets: daily for 7 days, otherwise six equal buckets.
-        $bucketCount = $days === 7 ? 7 : 6;
+        $bucketCount = $days === 7 ? 7 : ($days === 365 ? 12 : 6);
         $bucketDays = intdiv($days, $bucketCount);
         $submitted = $workflows()->where('submitted_at', '>=', $since)->pluck('submitted_at');
         $newCustomers = $customers()->where('created_at', '>=', $since)->pluck('created_at');

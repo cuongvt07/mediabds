@@ -110,4 +110,26 @@ class CrmScreensTest extends TestCase
         Livewire::test(CustomerDesk::class)->call('openProfile', $need->id)
             ->assertSee('Phụ trách: ' . $ctv->name)->assertSee('Sản phẩm đã giới thiệu')->assertSee($listing->code)->assertSee('Nhắc chăm sóc');
     }
+
+    public function test_the_seven_day_care_plan_creates_seven_tasks_once_and_respects_scope(): void
+    {
+        $ctv = $this->staff('ctv');
+        $need = $this->need($ctv->id);
+        $foreign = $this->need($this->staff('ctv')->id);
+        $this->actingAs($ctv);
+
+        Livewire::test(CustomerDesk::class)->call('createCarePlan', $need->id)->assertSet('successMessage', 'Đã tạo 7 việc chăm sóc cho 7 ngày tới trong mục Công việc.');
+        $this->assertSame(7, NovaTask::query()->where('customer_need_id', $need->id)->where('assignee_user_id', $ctv->id)->count());
+        $this->assertSame(7, NovaTask::query()->where('customer_need_id', $need->id)->distinct()->count('due_at'));
+
+        Livewire::test(CustomerDesk::class)->call('createCarePlan', $need->id);
+        $this->assertSame(7, NovaTask::query()->where('customer_need_id', $need->id)->count(), 'a running plan is never duplicated');
+
+        try {
+            Livewire::test(CustomerDesk::class)->call('createCarePlan', $foreign->id);
+            $this->fail('another person\'s customer must not be reachable');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        }
+        $this->assertSame(0, NovaTask::query()->where('customer_need_id', $foreign->id)->count());
+    }
 }

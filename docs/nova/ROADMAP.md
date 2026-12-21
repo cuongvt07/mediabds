@@ -532,3 +532,11 @@ Requested for the preview server only ("cứ đặt fake đi, đang demo thôi")
 - **Form sửa hồ sơ của quản lý** không còn hiện tên/số chủ nhà nếu người sửa không phải Admin/người lấy nguồn/phụ trách; để trống thì giữ giá trị cũ.
 
 Chưa làm (cần quyết định nghiệp vụ hoặc quá lớn): kho sản phẩm theo phạm vi giao/nhóm (hiện mọi nhân sự thấy toàn kho), Admin cũng phải xin quyền xem giấy tờ gốc (cần ít nhất hai Admin), ma trận quyền và phiên bản chính sách, tách Admin vận hành/bảo mật/tối cao và duyệt hai cấp, thực thể "đợt chào bán", nhiều nguồn cho một sản phẩm và quy trình tranh chấp nguồn, bảng đánh số mã nguyên tử, trung tâm kiểm thử bảo mật trên giao diện.
+
+## Đối chiếu mockup giao diện — đợt bổ sung
+
+- **CRM:** chip trạng thái có số đếm + tìm khách theo tên/mã/số; hồ sơ khách có "Phụ trách", ngày tạo, "Gọi điện" (sau khi hiện số), sản phẩm đã giới thiệu, "Nhắc chăm sóc" (mở sẵn form việc), **"Kế hoạch 7 ngày"** (tạo 7 việc, mỗi ngày một việc; không tạo trùng khi kế hoạch đang chạy); thẻ đánh giá phù hợp sơ bộ (ngân sách, tiêu chí cần xác minh) và tin nhắn giới thiệu chỉ sao chép, không kèm địa chỉ/chủ nhà.
+- **Nguồn hàng:** chip lọc theo trạng thái có số đếm, phân trang không tải lại trang.
+- **Tổng quan:** thẻ "Nguồn đã nộp" / "Đã duyệt vào kho" hiện chênh lệch so với kỳ liền trước cùng độ dài; thêm khoảng 12 tháng.
+- **Khung giao diện:** thẻ người dùng (tên, vai trò, menu Hồ sơ/Đăng xuất) ở thanh trên; "Nguồn hàng" sáng trên thanh dưới di động khi ở màn Định giá; nút "Soạn bài từ giỏ" luôn hiện (mờ khi giỏ trống).
+- Chưa làm: logo/favicon thật (cần file từ chủ sản phẩm — hiện rơi về chữ), khẩu hiệu và hotline (cần chốt nội dung), bảng xếp hạng/hoạt động nhóm, thẻ "Cấp bậc & quyền lợi", bộ lọc dự án/loại căn ở Kho, lọc loại/giá ở Truyền thông, ô "Hướng nhà" ở form nguồn hàng, "Lịch sử giá" ở Định giá.

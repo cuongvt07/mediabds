@@ -124,6 +124,44 @@ class CustomerDesk extends Component
         $this->activeTab = 'profile';
     }
 
+    public const CARE_PLAN_MARKER = 'Kế hoạch chăm sóc 7 ngày';
+
+    private const CARE_PLAN_STEPS = [
+        1 => 'Liên hệ lần đầu, xác nhận lại nhu cầu và ngân sách',
+        2 => 'Gửi 2–3 sản phẩm phù hợp nhất (chỉ mã sản phẩm, không gửi địa chỉ/chủ nhà)',
+        3 => 'Hỏi phản hồi về các sản phẩm đã gửi, ghi nhận tiêu chí điều chỉnh',
+        4 => 'Đề xuất lịch xem sản phẩm',
+        5 => 'Nhắc lịch xem / gửi thêm thông tin pháp lý, hạ tầng khu vực',
+        6 => 'Hỏi cảm nhận sau xem, cập nhật mức độ quan tâm',
+        7 => 'Chốt bước tiếp theo: tiếp tục chăm sóc, đàm phán hay tạm dừng',
+    ];
+
+    public function createCarePlan(int $needId): void
+    {
+        $this->authorizeDesk();
+        $need = $this->findVisibleNeed($needId);
+        $exists = \App\Models\NovaTask::query()->where('customer_need_id', $need->id)->where('description', 'like', self::CARE_PLAN_MARKER . '%')->whereIn('status', ['open', 'in_progress'])->exists();
+        if ($exists) {
+            $this->successMessage = 'Nhu cầu này đã có kế hoạch chăm sóc 7 ngày đang chạy.';
+            return;
+        }
+        $assignee = (int) ($need->customer->assigned_user_id ?: auth()->id());
+        $first = now()->addDay()->setTime(9, 0);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($need, $assignee, $first) {
+            foreach (self::CARE_PLAN_STEPS as $day => $step) {
+                $due = $first->copy()->addDays($day - 1);
+                $task = \App\Models\NovaTask::query()->create([
+                    'title' => 'Ngày ' . $day . ' · ' . $step, 'description' => self::CARE_PLAN_MARKER . ' — ngày ' . $day . '/7 · khách ' . $need->customer->code,
+                    'customer_id' => $need->customer_id, 'customer_need_id' => $need->id,
+                    'assignee_user_id' => $assignee, 'created_by_user_id' => auth()->id(),
+                    'due_at' => $due, 'remind_at' => $due->copy()->subMinutes(30),
+                ]);
+                NovaAuditLog::query()->create(['actor_user_id' => auth()->id(), 'event' => 'task.created', 'subject_type' => \App\Models\NovaTask::class, 'subject_id' => $task->id, 'new_values' => ['title' => $task->title, 'customer_id' => $task->customer_id, 'assignee_user_id' => $assignee, 'due_at' => $due->toIso8601String(), 'source' => 'care_plan_7d']]);
+            }
+        });
+        $this->successMessage = 'Đã tạo 7 việc chăm sóc cho 7 ngày tới trong mục Công việc.';
+    }
+
     public function selectProfileSection(string $section): void
     {
         abort_unless(in_array($section, ['overview', 'need', 'matches', 'care'], true), 422);
