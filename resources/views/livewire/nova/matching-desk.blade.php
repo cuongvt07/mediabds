@@ -7,7 +7,7 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <label><span class="sr-only">Tìm khách hàng</span><input type="search" wire:model.live.debounce.300ms="search" placeholder="Tìm theo tên hoặc mã khách hàng" class="w-full rounded-xl border-slate-300 text-sm"></label>
+            <label><span class="sr-only">Tìm khách hàng</span><input type="search" wire:model.live.debounce.300ms="search" placeholder="Tìm theo tên hoặc mã khách hàng" class="min-h-11 w-full appearance-none rounded-xl border border-slate-300 bg-white py-2 text-sm"></label>
             <select wire:model.live="status" aria-label="Lọc nhu cầu" class="min-h-11 rounded-xl border-slate-300 text-sm"><option value="active">Tất cả nhu cầu đang hoạt động</option><option value="needs_match">Chưa có gợi ý đang chờ</option></select>
         </div>
     </section>

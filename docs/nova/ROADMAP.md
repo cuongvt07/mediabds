@@ -483,3 +483,8 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 ## Login page visual refresh (2026-12-23)
 
 - Desktop: left panel with a deep-emerald gradient, gold glow, night-city skyline and three trust points that only state real behaviour (role-based scope, audited sensitive access, lockout after repeated failures); right side with a light background, faded skyline and a card with a gold accent line. Brand mark uses the existing SVG logo because no logo image exists in the repo. Mobile keeps its layout with an added glow and refined card.
+
+## Search inputs visual fix (2026-12-23)
+
+- Root cause: the global `.nova-ui input { padding-inline }` rule is unlayered, so it beats Tailwind's `pl-*` utilities; the search icon in Nguồn hàng, Kho bất động sản and Danh sách nhân sự sat on top of the placeholder. A matching rule now reserves room for a leading icon. Search boxes in Marketing and Ghép khách were unstyled browser pills and now match the others.
+- Reminder for future work: any padding utility on an input inside `.nova-ui` needs a rule in `resources/css/app.css` with enough specificity, or it is ignored.

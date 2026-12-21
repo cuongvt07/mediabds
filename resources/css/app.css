@@ -43,6 +43,11 @@
     padding-inline: 0.75rem;
 }
 
+/* The global input padding above is unlayered, so it beats Tailwind's pl-* utilities: keep room for a leading search icon. */
+.nova-ui svg + input[type='search']:not([type='checkbox']):not([type='radio']):not([type='file']) {
+    padding-left: 2.5rem;
+}
+
 .nova-ui input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
 .nova-ui select:focus,
 .nova-ui textarea:focus {
