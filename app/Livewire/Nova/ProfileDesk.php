@@ -12,6 +12,8 @@ use App\Models\RealEstateListing;
 use App\Services\NovaSessionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 
 /** The signed-in staff member's own profile: identity, personal activity counters, recent actions and access. */
@@ -41,6 +43,10 @@ class ProfileDesk extends Component
     ];
 
     public string $tab = 'info';
+    public string $currentPassword = '';
+    public string $newPassword = '';
+    public string $newPassword_confirmation = '';
+    public string $passwordMessage = '';
     public string $sessionMessage = '';
     public string $sessionError = '';
 
@@ -49,10 +55,56 @@ class ProfileDesk extends Component
     public function setTab(string $tab): void
     {
         $this->authorizeStaff();
-        abort_unless(in_array($tab, ['info', 'activity', 'access', 'sessions'], true), 404);
+        abort_unless(in_array($tab, ['info', 'activity', 'access', 'sessions', 'password'], true), 404);
         $this->tab = $tab;
         $this->sessionMessage = '';
         $this->sessionError = '';
+        $this->passwordMessage = '';
+        $this->reset(['currentPassword', 'newPassword', 'newPassword_confirmation']);
+        $this->resetValidation();
+    }
+
+    /** Self-service password change: needs the current password, then signs every other device out. */
+    public function changePassword(NovaSessionService $sessions): void
+    {
+        $this->authorizeStaff();
+        $this->passwordMessage = '';
+        $user = auth()->user();
+        $key = 'nova-pwchange:' . $user->id;
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('currentPassword', 'Bạn đã thử quá nhiều lần. Vui lòng chờ ít phút rồi thử lại.');
+            return;
+        }
+        $staffCode = (string) $user->novaStaffProfile?->staff_code;
+        $this->validate([
+            'currentPassword' => ['required', 'string', 'max:255'],
+            'newPassword' => ['required', 'string', 'min:12', 'max:255', 'confirmed', 'different:currentPassword',
+                function (string $attribute, mixed $value, \Closure $fail) use ($staffCode): void {
+                    $lower = mb_strtolower((string) $value);
+                    if ($staffCode !== '' && str_contains($lower, mb_strtolower($staffCode))) $fail('Mật khẩu không được chứa mã nhân sự của bạn.');
+                    if (preg_match('/^(.)\1+$/u', (string) $value) || in_array($lower, ['password1234', 'matkhau12345', 'novaliving123', '123456789012'], true)) $fail('Mật khẩu quá dễ đoán, vui lòng chọn mật khẩu khác.');
+                }],
+        ], [
+            'currentPassword.required' => 'Vui lòng nhập mật khẩu hiện tại.',
+            'newPassword.required' => 'Vui lòng nhập mật khẩu mới.',
+            'newPassword.min' => 'Mật khẩu mới cần ít nhất 12 ký tự.',
+            'newPassword.confirmed' => 'Hai lần nhập mật khẩu mới không trùng nhau.',
+            'newPassword.different' => 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+        ]);
+        RateLimiter::hit($key, 600);
+        if (! Hash::check($this->currentPassword, (string) $user->password)) {
+            $this->addError('currentPassword', 'Mật khẩu hiện tại không đúng.');
+            return;
+        }
+        RateLimiter::clear($key);
+        $user->forceFill(['password' => $this->newPassword])->save();
+        $signedOut = $sessions->revokeOthers($user, session()->getId());
+        \App\Models\NovaAuditLog::query()->create([
+            'actor_user_id' => $user->id, 'event' => 'auth.password_changed', 'subject_type' => \App\Models\User::class, 'subject_id' => $user->id,
+            'new_values' => ['other_sessions_signed_out' => $signedOut], 'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(), 'created_at' => now(),
+        ]);
+        $this->reset(['currentPassword', 'newPassword', 'newPassword_confirmation']);
+        $this->passwordMessage = 'Đã đổi mật khẩu.' . ($signedOut > 0 ? " {$signedOut} thiết bị khác đã bị đăng xuất." : '');
     }
 
     public function revokeSession(string $handle, NovaSessionService $service): void

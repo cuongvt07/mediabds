@@ -441,3 +441,9 @@ The inventory screen now exists as a read-only consumer of admitted products. Cu
 - A session id is a credential: it is never rendered. Screens carry an HMAC handle (app key) and the server re-resolves it against the target user's own sessions, so a forged handle for someone else's session does nothing.
 - Audit events: `session.revoked_own`, `session.revoked_others`, `session.revoked_by_admin`.
 - Not built: revoking sessions automatically on password change (there is no self-service password change yet), concurrent-session limits, device naming.
+
+## Self-service password change (2026-12-22)
+
+- Hồ sơ cá nhân → "Đổi mật khẩu" (every active NOVA role). Requires the current password; the new one needs ≥ 12 characters (same as staff creation), must be confirmed, differ from the current one, not contain the staff code and not be a trivially guessable value. Wrong current-password attempts are rate limited (5 per 10 minutes per person).
+- On success every other device is signed out (reuses the session service) and `auth.password_changed` is audited; no password value is ever written to the log. Passwords are still set initially, and reset, by Admin on the staff pages.
+- Not built: forgot-password by email/SMS (no verified contact channel yet) and Admin-forced password change on first login.

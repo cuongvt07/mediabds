@@ -22,7 +22,7 @@
     <section class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Hồ sơ cá nhân">
-                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập', 'sessions' => 'Phiên đăng nhập'] as $key => $label)
+                @foreach(['info' => 'Thông tin cá nhân', 'activity' => 'Lịch sử hoạt động', 'access' => 'Quyền truy cập', 'sessions' => 'Phiên đăng nhập', 'password' => 'Đổi mật khẩu'] as $key => $label)
                     <button type="button" role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" wire:click="setTab('{{ $key }}')" class="min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold {{ $tab === $key ? 'bg-[#0f3d2e] text-white' : 'text-slate-600 hover:bg-slate-100' }}">{{ $label }}</button>
                 @endforeach
             </div>
@@ -44,6 +44,15 @@
                         </ol>
                         <p class="mt-3 text-xs text-slate-500">Hiển thị 25 thao tác gần nhất của riêng bạn.</p>
                     @endif
+                @elseif($tab === 'password')
+                    <form wire:submit="changePassword" class="max-w-md space-y-4">
+                        <div><h3 class="text-sm font-semibold text-slate-800">Đổi mật khẩu</h3><p class="mt-1 text-xs text-slate-500">Sau khi đổi, các thiết bị khác sẽ bị đăng xuất; thiết bị này vẫn giữ đăng nhập.</p></div>
+                        @if($passwordMessage)<p role="status" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ $passwordMessage }}</p>@endif
+                        <label class="block text-sm font-medium text-slate-800">Mật khẩu hiện tại<input type="password" wire:model="currentPassword" autocomplete="current-password" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">@error('currentPassword')<small class="mt-1 block text-xs text-red-700">{{ $message }}</small>@enderror</label>
+                        <label class="block text-sm font-medium text-slate-800">Mật khẩu mới <span class="font-normal text-slate-500">(ít nhất 12 ký tự)</span><input type="password" wire:model="newPassword" autocomplete="new-password" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">@error('newPassword')<small class="mt-1 block text-xs text-red-700">{{ $message }}</small>@enderror</label>
+                        <label class="block text-sm font-medium text-slate-800">Nhập lại mật khẩu mới<input type="password" wire:model="newPassword_confirmation" autocomplete="new-password" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></label>
+                        <button type="submit" wire:loading.attr="disabled" class="min-h-11 rounded-xl bg-[#0f3d2e] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">Đổi mật khẩu</button>
+                    </form>
                 @elseif($tab === 'sessions')
                     <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="text-sm font-semibold text-slate-800">Thiết bị đang đăng nhập</h3><p class="mt-1 text-xs text-slate-500">Nếu thấy thiết bị lạ, hãy đăng xuất ngay và báo Admin đổi mật khẩu.</p></div>@if($sessions->where('current', false)->count() > 0)<button type="button" wire:click="revokeOtherSessions" wire:confirm="Đăng xuất tất cả thiết bị khác, chỉ giữ thiết bị này?" class="min-h-11 rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Đăng xuất thiết bị khác</button>@endif</div>
                     @if($sessionMessage)<p role="status" class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{{ $sessionMessage }}</p>@endif
